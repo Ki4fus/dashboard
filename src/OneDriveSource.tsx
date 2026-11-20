@@ -76,8 +76,8 @@ export function OneDriveSource({onData,onBusy,toolsElement,navigation,section,on
     if(!source || !account)return;
     const check=()=>{if(document.visibilityState==='visible' && navigator.onLine)void refresh(source);};
     const timer=setInterval(check,60000);
-    window.addEventListener('online',check);document.addEventListener('visibilitychange',check);
-    return()=>{clearInterval(timer);window.removeEventListener('online',check);document.removeEventListener('visibilitychange',check);};
+    window.addEventListener('online',check);window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',check);
+    return()=>{clearInterval(timer);window.removeEventListener('online',check);window.removeEventListener('focus',check);window.removeEventListener('pageshow',check);document.removeEventListener('visibilitychange',check);};
   },[source,account,refresh]);
   const login=async()=>{setError('');try{await signIn();}catch{setError('Could not start Microsoft sign-in. Try again.');}};
   const logout=async()=>{
@@ -98,7 +98,7 @@ export function OneDriveSource({onData,onBusy,toolsElement,navigation,section,on
         {mode==='own' && <div className="catalog-breadcrumbs"><button disabled={busy} onClick={()=>void browse([])}>My OneDrive</button>{trail.map((item,i)=><React.Fragment key={itemKey(item)}><span aria-hidden="true">/</span><button disabled={busy} onClick={()=>void browse(trail.slice(0,i+1))}>{item.name}</button></React.Fragment>)}{trail.length>0 && <Button disabled={busy} onClick={()=>void browse(trail.slice(0,-1))}>Back</Button>}</div>}
         {mode==='shared' && <form className="shared-search" onSubmit={e=>{e.preventDefault();void search();}}><TextInput size="l" placeholder="Workbook name or part of a name" controlProps={{'aria-label':'Shared workbook name'}} value={query} onUpdate={setQuery}/><Button type="submit" disabled={busy}>Search</Button></form>}
         {busy && <p role="status">Loading…</p>}
-        {mode==='shared' && items.length>0 ? <SharedCatalog items={items} busy={busy} resetKey={catalogVersion} onSelect={item=>void refresh(item)}/> : mode==='own' && items.length>0 ? <ul className="catalog-list">{items.map(item=><li key={itemKey(item)}><button disabled={busy} onClick={()=>void (item.folder ? browse([...trail,item]) : refresh(item))}><span className={`catalog-icon ${item.folder?'':'file'}`}><AppIcon name={item.folder?'folder':'file'}/></span><span className="catalog-name">{item.name}</span>{item.folder && <AppIcon name="chevronRight" size={16}/>}</button></li>)}</ul> : !busy && <p>{mode==='own' ? 'No folders or .xlsx files here. Use Shared files in the menu to find colleagues\' workbooks.' : 'No workbooks found. Refine or clear your search. Recently shared workbooks may take time to appear.'}</p>}
+        {mode==='shared' && items.length>0 ? <SharedCatalog items={items} busy={busy} resetKey={catalogVersion} onSelect={item=>void refresh(item)}/> : mode==='own' && items.length>0 ? <ul className="catalog-list">{items.map(item=><li key={itemKey(item)}><button disabled={busy} onClick={()=>void (item.folder ? browse([...trail,item]) : refresh(item))}><span className={`catalog-icon ${item.folder?'':'file'}`}><AppIcon name={item.folder?'folder':'file'}/></span><span className="catalog-name">{item.name}</span>{item.folder && <AppIcon name="chevronRight" size={16}/>}</button></li>)}</ul> : !busy && !error && <p>{mode==='own' ? 'No folders or .xlsx files here. Use Shared files in the menu to find colleagues\' workbooks.' : 'No workbooks found. Refine or clear your search. Recently shared workbooks may take time to appear.'}</p>}
         {mode==='shared' && more && <Button disabled={busy} onClick={()=>void search(offset)}>Show more</Button>}
       </div>}
     </>}

@@ -34,9 +34,22 @@ function App() {
   const [error, setError] = React.useState('');
   const [busy, setBusy] = React.useState(true);
   const [filterReset,setFilterReset] = React.useState(0);
+  const [today,setToday] = React.useState(todayDate);
   const [from, setFrom] = React.useState(() => todayDate().slice(0, 7) + '-01');
   const [to, setTo] = React.useState(() => new Intl.DateTimeFormat('en-CA', {timeZone: 'Asia/Dubai', year: 'numeric', month: '2-digit', day: '2-digit'}).format(new Date()));
   React.useEffect(()=>{try{localStorage.setItem('netting-theme',theme);}catch{/* Theme remains available without storage. */}},[theme]);
+  React.useEffect(()=>{
+    let previous=todayDate();
+    const check=()=>{
+      const next=todayDate();if(next===previous)return;
+      const old=previous;previous=next;setToday(next);
+      setTo(value=>value===old?next:value);
+      setFrom(value=>value===old.slice(0,7)+'-01'?next.slice(0,7)+'-01':value);
+    };
+    const timer=setInterval(check,30000);
+    window.addEventListener('focus',check);window.addEventListener('pageshow',check);document.addEventListener('visibilitychange',check);
+    return()=>{clearInterval(timer);window.removeEventListener('focus',check);window.removeEventListener('pageshow',check);document.removeEventListener('visibilitychange',check);};
+  },[]);
   const busyRef = React.useRef(false);
   const load = React.useCallback(async (refresh: boolean | 'restore' = false) => {
     if (busyRef.current) return;
@@ -56,7 +69,7 @@ function App() {
   const latest = visible.at(-1), previous = visible.at(-2);
   const change = latest?.total != null && previous?.total != null && previous.total !== 0 ? (latest.total - previous.total) / Math.abs(previous.total) * 100 : null;
   const issues = (data?.points ?? []).filter(p => p.issue);
-  const today = todayDate();
+
   const rates = analytics(data?.operations ?? [], today, from, to);
   const fixedToday = (data?.points ?? []).filter(p => p.date === today && p.fixedUsdAmount !== null && !p.fixedIssue);
   const fixedTodaySum = fixedToday.length ? fixedToday.reduce((sum,p)=>sum+p.fixedUsdAmount!,0) : null;

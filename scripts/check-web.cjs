@@ -23,7 +23,7 @@ const {readDashboard} = require('../electron/excel.cjs');
  export class PublicClientApplication {
  constructor(){this.account=sessionStorage.getItem('test-login')?{username:'user@example.com',homeAccountId:'test-user'}:null;}
  async initialize(){} async handleRedirectPromise(){return null;} getActiveAccount(){return this.account;} setActiveAccount(a){this.account=a;} getAllAccounts(){return this.account?[this.account]:[];}
- async loginRedirect(){sessionStorage.setItem('test-login','1');location.reload();} async acquireTokenSilent(){return {accessToken:'test-token'};}
+ async loginRedirect(){sessionStorage.setItem('test-login','1');location.reload();} async acquireTokenSilent(request){const remaining=Number(sessionStorage.getItem('test-token-failures')||0);if(remaining){sessionStorage.setItem('test-token-failures',String(remaining-1));throw Object.assign(new Error('timed_out'),{errorCode:'timed_out'});}sessionStorage.setItem('test-force-refresh',String(Boolean(request.forceRefresh)));return {accessToken:'test-token'};} async acquireTokenRedirect(){sessionStorage.setItem('test-reconnect','yes');}
  async logoutRedirect(){sessionStorage.removeItem('test-login');location.reload();}
  }`;
  await page.route(/\/[^/?]*azure[^/?]*msal[^/?]*\.js(?:\?|$)/,r=>r.fulfill({contentType:'application/javascript',body:authMock}));
@@ -137,6 +137,24 @@ const {readDashboard} = require('../electron/excel.cjs');
  invalid=true;tag='version-3';await page.getByRole('button',{name:'Refresh',exact:true}).click();await page.getByRole('alert').waitFor();assert.equal(await page.locator('.dashboard-card').count(),17);
  missingDownload=true;invalid=false;tag='version-4';await page.getByRole('button',{name:'Refresh',exact:true}).click();await page.getByText(/without a download URL/).waitFor();assert.equal(await page.getByRole('button',{name:'Sign in again',exact:true}).count(),0,'Missing download URL is not an authentication failure');
  missingDownload=false;remoteFull=true;await page.getByRole('button',{name:'Retry download',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('[aria-busy="true"]'));assert.equal(await page.getByRole('alert').count(),0,'Retry resolves remoteItem against origin drive');
+ await page.evaluate(()=>sessionStorage.setItem('test-token-failures','1'));
+ await page.getByRole('button',{name:'Refresh',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('[aria-busy="true"]'));
+ assert.equal(await page.getByRole('alert').count(),0,'Transient token timeout recovers without logout');
+ await page.evaluate(()=>sessionStorage.setItem('test-token-failures','2'));await menuAction('Shared files');await page.getByRole('alert').waitFor();
+ assert.equal(await page.evaluate(()=>sessionStorage.getItem('test-reconnect')),'yes','Expired session reconnects without logout');
+ assert.equal(await page.getByText('No workbooks found.',{exact:false}).count(),0,'Failed search never claims that workbooks were not found');
+ await page.getByRole('button',{name:'Close file picker',exact:true}).click();await page.getByRole('button',{name:'Refresh',exact:true}).click();await page.waitForFunction(()=>!document.querySelector('[aria-busy="true"]'));
+ const oldTo=await page.getByRole('textbox',{name:'To',exact:true}).inputValue();
+ const [oldDay,oldMonth,oldYear]=oldTo.split('/');const nextDate=new Date(`${oldYear}-${oldMonth}-${oldDay}T20:01:00Z`);
+ await page.clock.install({time:nextDate});await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ const nextLabel=new Intl.DateTimeFormat('en-GB',{timeZone:'Asia/Dubai'}).format(nextDate);
+ await page.waitForFunction(label=>document.querySelector('input[aria-label="To"]').value===label,nextLabel);
+ assert.equal(await page.locator('[data-card-id="total-latest"] strong').textContent(),'—','Today switches to new day without logout');
+ await page.getByRole('textbox',{name:'To',exact:true}).fill('01/01/2020');await page.getByRole('textbox',{name:'To',exact:true}).blur();
+ await page.clock.setSystemTime(new Date(nextDate.getTime()+86400000));await page.evaluate(()=>window.dispatchEvent(new Event('focus')));
+ assert.equal(await page.getByRole('textbox',{name:'To',exact:true}).inputValue(),'01/01/2020','Historical date filters remain unchanged');
+ await page.clock.setSystemTime(new Date());await page.reload();await page.getByRole('heading',{name:'Daily data',exact:true}).waitFor();await page.waitForFunction(()=>!document.querySelector('[aria-busy="true"]'));
+ console.log('Session regression checks passed: transient timeout retry, reconnect without logout, failed-search message and day rollover.');
  await menuAction('Sign out');await page.getByRole('dialog',{name:'Sign out of the dashboard?'}).waitFor();await page.getByRole('button',{name:'Stay signed in',exact:true}).click();assert.equal(await page.locator('.dashboard-card').count(),17,'Cancel logout preserves data');
  await menuAction('Sign out');await page.getByRole('dialog',{name:'Sign out of the dashboard?'}).waitFor();await page.keyboard.press('Escape');await page.getByRole('dialog',{name:'Sign out of the dashboard?'}).waitFor({state:'hidden'});assert.equal(await page.locator('.dashboard-card').count(),17);
  await menuAction('Sign out');await page.getByRole('button',{name:'Sign out',exact:true}).click();await page.getByRole('button',{name:'Sign in with Microsoft',exact:true}).waitFor();assert.equal(await page.locator('.dashboard-card').count(),0);

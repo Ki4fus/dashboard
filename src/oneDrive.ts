@@ -27,16 +27,41 @@ export function saveSource(item: Item) {try {localStorage.setItem(sourceKey(), J
 export class OneDriveError extends Error {
   constructor(message: string, public requiresSignIn = false) {super(message);this.name='OneDriveError';}
 }
-export async function graph<T>(path: string, body?: unknown): Promise<T> {
+const recoveryKey='netting-auth-recovery';
+const authFailure=(error:unknown)=>error instanceof InteractionRequiredAuthError || /timed_out|monitor_window_timeout|iframe_closed_prematurely|token_refresh_required|invalid_grant/.test(String((error as {errorCode?:string})?.errorCode ?? error));
+async function accessToken(forceRefresh=false) {
   await initialized;
-  const account = auth.getActiveAccount();
-  if (!account) throw new OneDriveError('Sign in with Microsoft.',true);
-  let token;
-  try {token = await auth.acquireTokenSilent({scopes, account});}
-  catch (e) {if (e instanceof InteractionRequiredAuthError) throw new OneDriveError('Microsoft sign-in needs confirmation. Select Sign in again.',true); throw e;}
+  const account=auth.getActiveAccount();
+  if(!account)throw new OneDriveError('Sign in with Microsoft.',true);
+  try {
+    let result;
+    try {result=await auth.acquireTokenSilent({scopes,account,forceRefresh});}
+    catch(error){
+      if(!authFailure(error))throw error;
+      // A suspended tab can leave an expired token or a failed iframe request.
+      result=await auth.acquireTokenSilent({scopes,account,forceRefresh:true});
+    }
+    try{sessionStorage.removeItem(recoveryKey);}catch{/* Storage is optional. */}
+    return result;
+  } catch(error) {
+    if(!authFailure(error))throw error;
+    let recover=false;
+    try {
+      const last=Number(sessionStorage.getItem(recoveryKey) ?? 0);
+      recover=Date.now()-last>10*60*1000 && document.visibilityState==='visible' && navigator.onLine;
+      if(recover)sessionStorage.setItem(recoveryKey,String(Date.now()));
+    }catch{/* Fall back to the explicit reconnect button if storage is unavailable. */}
+    if(recover)await auth.acquireTokenRedirect({scopes,account,loginHint:account.username});
+    throw new OneDriveError('Microsoft could not renew the connection. Reconnect to continue; signing out is not required.',true);
+  }
+}
+export async function graph<T>(path: string, body?: unknown): Promise<T> {
+  let token=await accessToken();
   const url = new URL(path.startsWith('https:') ? path : `https://graph.microsoft.com/v1.0${path}`);
   if (url.origin !== 'https://graph.microsoft.com' || !url.pathname.startsWith('/v1.0/')) throw new Error('Invalid Microsoft Graph URL.');
-  const response = await fetch(url, {method: body ? 'POST' : 'GET',headers:{Authorization:`Bearer ${token.accessToken}`,...(body ? {'Content-Type':'application/json'} : {Prefer:'odata.include-annotations="*"'})},...(body ? {body:JSON.stringify(body)} : {}),cache:'no-store'});
+  const request = () => fetch(url, {method: body ? 'POST' : 'GET',headers:{Authorization:`Bearer ${token.accessToken}`,...(body ? {'Content-Type':'application/json'} : {Prefer:'odata.include-annotations="*"'})},...(body ? {body:JSON.stringify(body)} : {}),cache:'no-store',signal:AbortSignal.timeout(30000)});
+  let response=await request();
+  if(response.status===401){token=await accessToken(true);response=await request();}
   if (!response.ok) {
     if (response.status === 401) throw new OneDriveError('Microsoft sign-in needs confirmation. Select Sign in again.',true);
     if (response.status === 403) throw new Error('Microsoft denied read access. Check the delegated Files.Read.All permission and your organization\'s consent.');
@@ -72,7 +97,7 @@ export async function loadItem(item: Item, cached?: {tag: string; data: Data}): 
   let validDownload = false;
   try {validDownload = typeof download === 'string' && new URL(download).protocol === 'https:';} catch {/* Invalid URLs must never be requested. */}
   if (!validDownload || !download) throw new OneDriveError('Microsoft returned workbook details without a download URL. Retry the download. If this persists, check whether downloading is allowed by OneDrive and your organization\'s policies.');
-  const response = await fetch(download, {cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer'});
+  const response = await fetch(download, {cache:'no-store',credentials:'omit',referrerPolicy:'no-referrer',signal:AbortSignal.timeout(60000)});
   if (!response.ok) throw new Error('Could not download the workbook. Try refreshing again.');
   const data = await readDashboard(await response.arrayBuffer(), meta.name);
   return {tag,data,changed:true};
