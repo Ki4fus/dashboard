@@ -93,3 +93,9 @@ button.currency-entry:focus-visible{outline:2px solid var(--currency-color);outl
 .currency-dot{background:var(--currency-color)}.currency-share{font-weight:600;color:var(--g-color-text-primary);font-variant-numeric:tabular-nums}.currency-amount{display:block}.currency-amount small{font-size:11px;color:var(--g-color-text-secondary);font-weight:500}.currency-bar{display:block;height:4px;border-radius:4px;background:var(--g-color-base-generic);margin-top:12px;overflow:hidden}.currency-bar>span{display:block;height:100%;background:var(--currency-color);border-radius:inherit;min-width:2px}
 @media(prefers-reduced-motion:reduce){.donut-segment,button.currency-entry{transition:none}}
 @media(max-width:700px){.currency-donut{min-height:240px}.currency-donut svg{max-width:280px}.donut-center strong{font-size:30px}}
+
+/* Cards move only while the header layout toggle is enabled. */
+.dashboard-card.is-rearrangeable{cursor:grab;touch-action:none;outline:1px dashed color-mix(in srgb,var(--g-color-text-secondary) 40%,transparent);outline-offset:-6px}
+.dashboard-card.is-rearrangeable:focus-visible{outline:2px solid #159c9f;outline-offset:3px}
+.dashboard-card.is-rearrangeable.is-dragging{cursor:grabbing}.dashboard-card.is-rearrangeable button,.dashboard-card.is-rearrangeable a{touch-action:manipulation}
+.layout-toggle[aria-pressed="true"]{color:var(--g-color-text-info);background:var(--g-color-base-info-light)}
