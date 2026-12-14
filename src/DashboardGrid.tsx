@@ -1,5 +1,5 @@
 import React from 'react';
-import {DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragStartEvent, type DragOverEvent, type CollisionDetection} from '@dnd-kit/core';
+import {DndContext, DragOverlay, KeyboardSensor, PointerSensor, closestCenter, useSensor, useSensors, type DragStartEvent, type DragOverEvent, type CollisionDetection, type KeyboardCoordinateGetter} from '@dnd-kit/core';
 import {SortableContext, useSortable, arrayMove, rectSortingStrategy, sortableKeyboardCoordinates, defaultAnimateLayoutChanges} from '@dnd-kit/sortable';
 import {CSS} from '@dnd-kit/utilities';
 import {Tooltip,Button,Modal,TextInput} from '@gravity-ui/uikit';
@@ -21,7 +21,7 @@ export function normalizeOrder(saved: unknown, ids: string[]) {
 function SortableCard({card, loading,rearrange,onRename}: {card: DashboardCard; loading: boolean;rearrange:boolean;onRename:()=>void}) {
   const {attributes,listeners,setNodeRef,transform,transition,isDragging} = useSortable({id:card.id, disabled:loading || !rearrange, animateLayoutChanges: args=>defaultAnimateLayoutChanges({...args, wasDragging:true})});
   const interactive=(target:EventTarget|null)=>target instanceof Element && Boolean(target.closest('button,input,textarea,select,a,[contenteditable="true"]'));
-  return <article {...(rearrange?attributes:{})} {...(rearrange?listeners:{})} onPointerDown={event=>{if(rearrange && !interactive(event.target))listeners?.onPointerDown?.(event);}} onKeyDown={event=>{if(rearrange && !interactive(event.target))listeners?.onKeyDown?.(event);}} aria-label={rearrange?`Move: ${card.title}`:undefined} ref={setNodeRef} data-card-id={card.id} aria-busy={loading} className={`dashboard-card ${card.kind} ${rearrange?'is-rearrangeable':''} ${['total-combined-today','fixed-today'].includes(card.id)?'primary-metric':''} ${isDragging ? 'is-dragging' : ''} ${loading ? 'is-loading' : ''}`} style={{transform:CSS.Transform.toString(transform),transition}}>
+  return <article {...(rearrange?attributes:{})} {...(rearrange?listeners:{})} onPointerDown={event=>{if(rearrange && !interactive(event.target))listeners?.onPointerDown?.(event);}} onKeyDown={event=>{if(rearrange && !interactive(event.target))listeners?.onKeyDown?.(event);}} aria-label={rearrange?`Move: ${card.title}`:undefined} ref={setNodeRef} data-card-id={card.id} aria-busy={loading} className={`dashboard-card ${card.kind} ${rearrange?'is-rearrangeable':''} ${['total-combined-today','fixed-today','total-liq-today'].includes(card.id)?'primary-metric':''} ${isDragging ? 'is-dragging' : ''} ${loading ? 'is-loading' : ''}`} style={{transform:CSS.Transform.toString(transform),transition}}>
 
     <div className="card-content" aria-hidden={loading || undefined}><CardContent card={card} onRename={loading?undefined:onRename}/></div>
     {loading && <div className={`card-skeleton ${card.kind}`} aria-hidden="true"><span className="skeleton-bar skeleton-title"/>{card.kind === 'metric' ? <><span className="skeleton-bar skeleton-value"/><span className="skeleton-bar skeleton-caption"/></> : <><span className="skeleton-bar skeleton-caption"/><div className="skeleton-panel"/></>}</div>}
@@ -42,7 +42,17 @@ export function DashboardGrid({cards, rearrange=false, loading = false, layoutId
   const [width,setWidth] = React.useState(0);
   const initial = React.useRef(order);
   const orderRef = React.useRef(order);
-  const sensors = useSensors(useSensor(PointerSensor,{activationConstraint:{distance:6}}),useSensor(KeyboardSensor,{coordinateGetter:sortableKeyboardCoordinates}));
+  // Keyboard navigation must use the same group boundary as pointer collisions.
+  const groupKeyboardCoordinates:KeyboardCoordinateGetter=(event,args)=>{
+    const containers=args.context.droppableContainers;
+    const currentGroup=groupForId(String(args.context.active?.id));
+    const scoped=new Proxy(containers,{get(target,property){
+      if(property==='getEnabled')return()=>target.getEnabled().filter(item=>groupForId(String(item.id))===currentGroup);
+      const value=Reflect.get(target,property,target);return typeof value==='function'?value.bind(target):value;
+    }});
+    return sortableKeyboardCoordinates(event,{...args,context:{...args.context,droppableContainers:scoped}});
+  };
+  const sensors = useSensors(useSensor(PointerSensor,{activationConstraint:{distance:6}}),useSensor(KeyboardSensor,{coordinateGetter:groupKeyboardCoordinates}));
   const normalizedOrder = normalizeOrder(order,ids);
   const visibleGroups=dashboardGroups.map(group=>({...group,cards:normalizedOrder.filter(id=>group.cards.includes(id))})).filter(group=>group.cards.length>0);
   const panelIds=normalizedOrder.filter(id=>!groupedIds.includes(id));

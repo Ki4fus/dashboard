@@ -6,6 +6,20 @@ function scalar(value) {
   }
   return value;
 }
+function liquidityDate(value, date1904) {
+  if (value instanceof Date) return Number.isFinite(value.getTime()) ? value.toISOString().slice(0,10) : null;
+  if (typeof value === 'number' && Number.isFinite(value) && value>=1 && value<=2958465) {
+    const date=new Date(Date.UTC(1899,11,30)+Math.floor(value+(date1904?1462:0))*86400000);
+    return Number.isFinite(date.getTime()) ? date.toISOString().slice(0,10) : null;
+  }
+  if (typeof value !== 'string') return null;
+  const text=value.trim();
+  const iso=/^(\d{4})-(\d{2})-(\d{2})(?:T.*)?$/.exec(text);
+  const local=/^(\d{1,2})[./-](\d{1,2})[./-](\d{4})$/.exec(text);
+  const key=iso?`${iso[1]}-${iso[2]}-${iso[3]}`:local?`${local[3]}-${local[2].padStart(2,'0')}-${local[1].padStart(2,'0')}`:null;
+  if(!key)return null;
+  const date=new Date(key+'T00:00:00Z');return Number.isFinite(date.getTime()) && date.toISOString().slice(0,10)===key ? key:null;
+}
 function numericCell(cell) {
   const value = cell.type === ExcelJS.ValueType.Formula ? scalar(cell.model.result) : scalar(cell.value);
   const valid = typeof value === 'number' && Number.isFinite(value);
@@ -18,8 +32,17 @@ async function readDashboard(file) {
   if (!sheet) throw new Error('Sheet RUB Deals Rates was not found.');
   const points = [];
   const operations = [];
+  const liquidity = [];
   let dates = new Set();
   sheet.eachRow(row => {
+    if(row.number>=6988){
+      const date=liquidityDate(scalar(row.getCell('W').value),Boolean(book.properties.date1904));
+      if(date){
+        const cell=row.getCell('AC');const raw=scalar(cell.value);const amount=numericCell(cell);
+        const empty=(raw==null && cell.type!==ExcelJS.ValueType.Formula) || (typeof raw==='string' && /^(?:\s*|\s*[-–—]\s*)$/.test(raw));
+        liquidity.push({date,value:empty?0:amount.value,issue:empty?null:amount.issue,row:row.number});
+      }
+    }
     const a = scalar(row.getCell('A').value);
     if (a instanceof Date && Number.isFinite(a.getTime())) {
       const date = a.toISOString().slice(0, 10);
@@ -40,6 +63,6 @@ async function readDashboard(file) {
     dates = new Set();
   });
   if (!points.length) throw new Error('No TOTAL rows found.');
-  return {sheet: sheet.name, points, operations};
+  return {sheet: sheet.name, points, operations, liquidity};
 }
 module.exports = {readDashboard};
