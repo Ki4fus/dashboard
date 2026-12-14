@@ -12,8 +12,11 @@ const {readDashboard} = require('../electron/excel.cjs');
  sheet.spliceRows(2,0,[],[]);
  for(const [row,currency,value] of [[2,'EUR',100],[3,'GBP',50]]){sheet.getCell(`A${row}`).value=new Date(day+'T00:00:00Z');sheet.getCell(`L${row}`).value=currency;sheet.getCell(`U${row}`).value=value;}
  const previousLiqDay=new Date(new Date(day+'T00:00:00Z').getTime()-86400000);
- for(const [row,date,value] of [[6987,new Date(day+'T00:00:00Z'),900],[6988,new Date(day+'T00:00:00Z'),{formula:'10+2.5',result:12.5}],[6989,new Date(day+'T00:00:00Z'),5.25],[6990,previousLiqDay,7],[6991,new Date(day+'T00:00:00Z'),'—'],[6993,new Date(day+'T00:00:00Z'),{error:'#DIV/0!'}]]){sheet.getCell(`W${row}`).value=date;sheet.getCell(`AC${row}`).value=value;}
- sheet.getCell('AC6992').value=999;
+ for(const [row,date,value] of [[6987,new Date(day+'T00:00:00Z'),900],[6988,previousLiqDay,{formula:'10+2.5',result:12.5}],[6989,previousLiqDay,5.25],[6990,previousLiqDay,7],[6991,previousLiqDay,'—'],[6993,previousLiqDay,{error:'#DIV/0!'}]]){sheet.getCell(`W${row}`).value=date;sheet.getCell(`AC${row}`).value=value;}
+ sheet.getCell('W6992').value='31/02/2026';sheet.getCell('AC6992').value=999;
+ sheet.mergeCells('W7006:Z7006');sheet.getCell('W7006').value=new Date(day+'T00:00:00Z');
+ sheet.getCell('AC7014').value='PNL - USD';sheet.getCell('W7017').value=12345.67;sheet.getCell('W7018').value=98765.43;
+ sheet.getCell('AC7017').value={formula:'AB7017/AA7014',result:100};sheet.getCell('AC7018').value={formula:'AB7018/AA7014',result:245.75};
  const bytes=Buffer.from(await book.xlsx.writeBuffer());
  const fixture='/private/tmp/netting-web-fixture.xlsx';await fs.writeFile(fixture,bytes);
  const expected=await readDashboard(fixture);
@@ -68,8 +71,8 @@ const {readDashboard} = require('../electron/excel.cjs');
  assert.equal(await page.locator('.donut-center strong').textContent(),'350');
  await page.locator('.metric-groups').screenshot({path:'/private/tmp/netting-depth-light.png'});
  await page.locator('[data-card-id="currencies"]').screenshot({path:'/private/tmp/netting-donut-light.png'});
- assert.equal(await page.locator('[data-card-id="total-liq-today"] strong').textContent(),'17.75','LIQ today sums AC using W from row 6988');
- const expectedLiqPeriod=17.75+(previousLiqDay.toISOString().slice(0,7)===day.slice(0,7)?7:0);
+ assert.equal(await page.locator('[data-card-id="total-liq-today"] strong').textContent(),'345.75','LIQ today assigns AC7017 and AC7018 to the W7006 date header');
+ const expectedLiqPeriod=345.75+(previousLiqDay.toISOString().slice(0,7)===day.slice(0,7)?24.75:0);
  assert.equal(await page.locator('[data-card-id="total-liq-period"] strong').textContent(),expectedLiqPeriod.toFixed(2));
  const expectedGroups=[['total-combined-today','total-latest','total-fx-today'],['total-liq-today'],['fixed-today'],['total-period','fixed-period','total-fx-period','total-combined-period','total-liq-period'],['total-average','total-change'],['rate-today','rate-period','rate-change']];
  const groupCards=()=>page.locator('.metric-group').evaluateAll(groups=>groups.map(group=>[...group.querySelectorAll('.dashboard-card')].map(card=>card.dataset.cardId)));

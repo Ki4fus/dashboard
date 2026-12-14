@@ -55,14 +55,21 @@ export async function readDashboard(buffer: ArrayBuffer, name: string): Promise<
   const points: Data['points'] = [];
   const operations: Data['operations'] = [];
   const liquidity: NonNullable<Data['liquidity']> = [];
+  let liquidityDay: string | null = null;
   let dates = new Set<string>();
   sheet.eachRow(row => {
-    if(row.number>=6988){
-      const date=liquidityDate(scalar(row.getCell('W').value),Boolean(book.properties.date1904));
-      if(date){
-        const cell=row.getCell('AC');const raw=scalar(cell.value);const amount=liquidityAmount(cell);
-        const empty=(raw==null && cell.type!==ExcelJS.ValueType.Formula) || (typeof raw==='string' && /^(?:\s*|\s*[-–—]\s*)$/.test(raw));
-        liquidity.push({date,value:empty?0:amount.value,issue:empty?null:amount.issue,row:row.number});
+    // W contains a date header for the whole block; its detail rows contain RUB amounts.
+    const wCell=row.getCell('W'),wValue=scalar(wCell.value);
+    const dateFormat=(wCell.numFmt ?? '').replace(/"[^"]*"|\[[^\]]*\]/g,'');
+    const dateHeader=wValue instanceof Date || (typeof wValue==='string' && /^(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-]\d{4})(?:T.*)?$/.test(wValue.trim())) || (typeof wValue==='number' && /[dy]/i.test(dateFormat));
+    if(dateHeader)liquidityDay=liquidityDate(wValue,Boolean(book.properties.date1904));
+    if(row.number>=6988 && liquidityDay){
+      const cell=row.getCell('AC'),raw=scalar(cell.value);
+      const header=typeof raw==='string' && /^(?:PNL|P&L)\s*[-·]?\s*USD$/i.test(raw.trim());
+      const blank=raw==null && cell.type!==ExcelJS.ValueType.Formula;
+      if(!blank && !header && (!cell.isMerged || cell.master.address===cell.address)){
+        const amount=liquidityAmount(cell);
+        liquidity.push({date:liquidityDay,value:amount.value,issue:amount.issue,row:row.number});
       }
     }
     const a = scalar(row.getCell('A').value);
