@@ -77,15 +77,19 @@ function App() {
   const fixedTodaySum = fixedToday.length ? fixedToday.reduce((sum,p)=>sum+p.fixedUsdAmount!,0) : null;
   const pnlToday = dailyPnl(data?.points ?? [], today);
   const pnlPeriod = periodPnl(data?.points ?? [],from,to);
-  const liqSum=(start:string,end:string)=>{
-    const rows=(data?.liquidity ?? []).filter(row=>(!start || row.date>=start) && (!end || row.date<=end) && row.value!==null && !row.issue);
-    return rows.length?rows.reduce((sum,row)=>sum+row.value!,0):null;
+  const liqSummary=(start:string,end:string)=>{
+    const rows=(data?.liquidity ?? []).filter(row=>(!start || row.date>=start) && (!end || row.date<=end));
+    const valid=rows.filter(row=>row.value!==null && !row.issue);
+    const invalid=rows.filter(row=>row.value===null || row.issue);
+    return {value:valid.length?valid.reduce((sum,row)=>sum+row.value!,0):null,
+      hint:!rows.length?'No matching dates in W from row 6988':invalid.length?`Excluded AC values: ${invalid.slice(0,5).map(row=>'AC'+row.row).join(', ')}${invalid.length>5?'…':''}`:'column AC'};
   };
+  const liqToday=liqSummary(today,today),liqPeriod=liqSummary(from,to);
   const stats = [number(valid.length ? sum : null), number(pnlToday.our), number(valid.length ? sum / valid.length : null), change === null ? '—' : number(change) + '%', number(fixedValid.length ? fixedSum : null), number(fixedTodaySum)];
   const cards: DashboardCard[] = [
     ...["P&L · Period (USD)","P&L · Today (USD)","P&L · Daily Average (USD)","P&L · Daily Change (%)","Fixed Amt · Period (USD)","Fixed Amt · Today (USD)"].map((label,i) => ({id:['total-period','total-latest','total-average','total-change','fixed-period','fixed-today'][i],title:label,kind:'metric' as const,content:<><div>{label}</div><strong className={i===3 ? changeColor(change) : undefined}>{stats[i]}</strong><small>{i===1 ? day(today) : i===5 ? day(today) : i===4 ? `Period · ${counted(fixedValid.length,'day')} · column U` : `${counted(valid.length,'day')} with numeric totals`}</small></>})),
-    {id:'total-liq-today',title:'LIQ FX P&L · Today (USD)',kind:'metric',content:<><div>LIQ FX P&L · Today (USD)</div><strong>{number(liqSum(today,today))}</strong><small>{day(today)} · column AC</small></>},
-    {id:'total-liq-period',title:'LIQ FX P&L · Period (USD)',kind:'metric',content:<><div>LIQ FX P&L · Period (USD)</div><strong>{number(liqSum(from,to))}</strong><small>Selected period · column AC</small></>},
+    {id:'total-liq-today',title:'LIQ FX P&L · Today (USD)',kind:'metric',content:<><div>LIQ FX P&L · Today (USD)</div><strong>{number(liqToday.value)}</strong><small>{day(today)} · {liqToday.hint}</small></>},
+    {id:'total-liq-period',title:'LIQ FX P&L · Period (USD)',kind:'metric',content:<><div>LIQ FX P&L · Period (USD)</div><strong>{number(liqPeriod.value)}</strong><small>Selected period · {liqPeriod.hint}</small></>},
     {id:'total-fx-period',title:'FX P&L · Period (USD)',kind:'metric',content:<><div>FX P&L · Period (USD)</div><strong>{number(pnlPeriod.fx)}</strong><small>Selected period · column T</small></>},
     {id:'total-combined-period',title:'P&L+FX· Period (USD)',kind:'metric',content:<><div>P&L+FX· Period (USD)</div><strong>{number(pnlPeriod.combined)}</strong><small>Selected period · Y + T</small></>},
     {id:'total-fx-today',title:'FX P&L · Today (USD)',kind:'metric',content:<><div>FX P&L · Today (USD)</div><strong>{number(pnlToday.fx)}</strong><small>{day(today)} · column T</small></>},

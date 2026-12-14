@@ -26,6 +26,27 @@ function numericCell(cell: ExcelJS.Cell) {
   const valid = typeof value === 'number' && Number.isFinite(value);
   return {value: valid ? value : null, issue: valid ? null : value && typeof value === 'object' && 'error' in value ? `Excel error: ${value.error}` : 'No saved numeric total'};
 }
+function liquidityAmount(cell: ExcelJS.Cell) {
+  const raw=cell.type===ExcelJS.ValueType.Formula?scalar(cell.model.result):scalar(cell.value);
+  if(typeof raw!=='string')return numericCell(cell);
+  let text=raw.trim().replace(/[\s\u00a0\u202f]/g,'').replace(/−/g,'-');
+  if(!text || /^[-–—]$/.test(text))return {value:0,issue:null};
+  text=text.replace(/^(?:USD|\$)/i,'').replace(/(?:USD|\$)$/i,'');
+  if(/^\(.*\)$/.test(text))text='-'+text.slice(1,-1);
+  if(text.includes(',') && text.includes('.')){
+    const decimal=text.lastIndexOf(',')>text.lastIndexOf('.')?',':'.';
+    const group=decimal===','?'.':',';
+    const parts=text.split(decimal);
+    if(parts.length!==2 || !/^\d+$/.test(parts[1]))return {value:null,issue:'Invalid numeric text in AC'};
+    const groups=parts[0].replace(/^[+-]/,'').split(group);
+    if(groups.length>1 && (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(part=>!/^\d{3}$/.test(part))))return {value:null,issue:'Invalid numeric text in AC'};
+    text=parts[0].split(group).join('')+'.'+parts[1];
+  }else if(text.includes(',')){
+    text=/^[+-]?\d{1,3}(?:,\d{3})+$/.test(text)?text.replace(/,/g,''):text.replace(',','.');
+  }
+  const value=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)?Number(text):NaN;
+  return Number.isFinite(value)?{value,issue:null}:{value:null,issue:'No saved numeric value in AC'};
+}
 export async function readDashboard(buffer: ArrayBuffer, name: string): Promise<Data> {
   const book = new ExcelJS.Workbook();
   await book.xlsx.load(buffer);
@@ -39,7 +60,7 @@ export async function readDashboard(buffer: ArrayBuffer, name: string): Promise<
     if(row.number>=6988){
       const date=liquidityDate(scalar(row.getCell('W').value),Boolean(book.properties.date1904));
       if(date){
-        const cell=row.getCell('AC');const raw=scalar(cell.value);const amount=numericCell(cell);
+        const cell=row.getCell('AC');const raw=scalar(cell.value);const amount=liquidityAmount(cell);
         const empty=(raw==null && cell.type!==ExcelJS.ValueType.Formula) || (typeof raw==='string' && /^(?:\s*|\s*[-–—]\s*)$/.test(raw));
         liquidity.push({date,value:empty?0:amount.value,issue:empty?null:amount.issue,row:row.number});
       }
