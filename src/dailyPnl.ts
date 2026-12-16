@@ -28,3 +28,19 @@ export function periodPnl(points: Point[], from: string, to: string) {
   const fx = fxValues.length ? fxValues.reduce((sum, value) => sum + value, 0) : null;
   return {fx, combined, days: days.size};
 }
+
+export function dailyPerformance(points:Point[],from:string,to:string) {
+  const days=new Map<string,Point[]>();
+  for(const point of points){
+    if(!point.date || (from && point.date<from) || (to && point.date>to))continue;
+    const rows=days.get(point.date) ?? [];rows.push(point);days.set(point.date,rows);
+  }
+  return [...days].sort(([a],[b])=>a.localeCompare(b)).map(([date,rows])=>{
+    const pnl=summarizeDay(rows);
+    // Match the Fixed Amt card: include saved, valid U totals and retain numeric zero.
+    const fixedRows=rows.filter(row=>typeof row.fixedUsdAmount==='number' && Number.isFinite(row.fixedUsdAmount) && !row.fixedIssue);
+    const fixed=fixedRows.length?fixedRows.reduce((sum,row)=>sum+row.fixedUsdAmount!,0):null;
+    const ratio=fixed!==null && fixed!==0?pnl.combined/fixed*100:null;
+    return {date,our:pnl.our,combined:pnl.combined,fixed,percentage:ratio!==null && Number.isFinite(ratio)?ratio:null};
+  });
+}
