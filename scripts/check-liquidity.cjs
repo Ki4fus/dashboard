@@ -37,6 +37,8 @@ const {readDashboard:desktop}=require('../electron/excel.cjs');
   const blockWeb=await exports.readDashboard(blockBuffer.buffer.slice(blockBuffer.byteOffset,blockBuffer.byteOffset+blockBuffer.byteLength),'blocks.xlsx');
   assert.deepEqual(blockWeb.liquidity,(await desktop(file)).liquidity);
   assert.deepEqual(blockWeb.liquidity.map(row=>[row.row,row.date,row.value]),[[6988,'2026-12-13',10],[7017,'2026-12-14',100],[7018,'2026-12-14',245.75],[7022,'2026-12-15',25]]);
+  assert.equal(blockWeb.liquidity.filter(row=>row.date==='2026-12-14').reduce((sum,row)=>sum+(row.fxAmount ?? 0),0).toFixed(2),'111111.10','W amounts come from the exact same AB rows, excluding the date and PNL headings');
+  assert.ok(web.liquidity.every(row=>row.fxAmount===null),'A W date header is never a numeric FX amount');
   assert.equal(blockWeb.liquidity.filter(row=>row.date==='2026-12-14').reduce((sum,row)=>sum+row.value,0),345.75,'Screenshot regression: AB7017 + AB7018 belongs to W7006');
   console.log('Block-date checks passed: merged W7006 header, AB7017 + AB7018 = 345.75, monetary W and old AC cells ignored, date changes and start-row boundary.');
   console.log('LIQ checks passed: localized numeric text, cached text formulas, zero, negatives, rich text, invalid cells and desktop/browser parity.');

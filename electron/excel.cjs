@@ -25,7 +25,7 @@ function numericCell(cell) {
   const valid = typeof value === 'number' && Number.isFinite(value);
   return {value: valid ? value : null, issue: valid ? null : value && typeof value === 'object' && 'error' in value ? `Excel error: ${value.error}` : 'No saved numeric total'};
 }
-function liquidityAmount(cell) {
+function liquidityAmount(cell, column='AB') {
   const raw=cell.type===ExcelJS.ValueType.Formula?scalar(cell.model.result):scalar(cell.value);
   if(typeof raw!=='string')return numericCell(cell);
   let text=raw.trim().replace(/[\s\u00a0\u202f]/g,'').replace(/−/g,'-');
@@ -36,15 +36,15 @@ function liquidityAmount(cell) {
     const decimal=text.lastIndexOf(',')>text.lastIndexOf('.')?',':'.';
     const group=decimal===','?'.':',';
     const parts=text.split(decimal);
-    if(parts.length!==2 || !/^\d+$/.test(parts[1]))return {value:null,issue:'Invalid numeric text in AB'};
+    if(parts.length!==2 || !/^\d+$/.test(parts[1]))return {value:null,issue:`Invalid numeric text in ${column}`};
     const groups=parts[0].replace(/^[+-]/,'').split(group);
-    if(groups.length>1 && (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(part=>!/^\d{3}$/.test(part))))return {value:null,issue:'Invalid numeric text in AB'};
+    if(groups.length>1 && (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(part=>!/^\d{3}$/.test(part))))return {value:null,issue:`Invalid numeric text in ${column}`};
     text=parts[0].split(group).join('')+'.'+parts[1];
   }else if(text.includes(',')){
     text=/^[+-]?\d{1,3}(?:,\d{3})+$/.test(text)?text.replace(/,/g,''):text.replace(',','.');
   }
   const value=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)?Number(text):NaN;
-  return Number.isFinite(value)?{value,issue:null}:{value:null,issue:'No saved numeric value in AB'};
+  return Number.isFinite(value)?{value,issue:null}:{value:null,issue:`No saved numeric value in ${column}`};
 }
 async function readDashboard(file) {
   const book = new ExcelJS.Workbook();
@@ -68,7 +68,8 @@ async function readDashboard(file) {
       const blank=raw==null && cell.type!==ExcelJS.ValueType.Formula;
       if(!blank && !header && (!cell.isMerged || cell.master.address===cell.address)){
         const amount=liquidityAmount(cell);
-        liquidity.push({date:liquidityDay,value:amount.value,issue:amount.issue,row:row.number});
+        const fxAmount=dateHeader?{value:null,issue:'W contains a date header'}:liquidityAmount(wCell,'W');
+        liquidity.push({date:liquidityDay,value:amount.value,issue:amount.issue,row:row.number,fxAmount:fxAmount.value,fxAmountIssue:fxAmount.issue});
       }
     }
     const a = scalar(row.getCell('A').value);
