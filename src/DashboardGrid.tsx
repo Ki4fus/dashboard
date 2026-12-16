@@ -8,7 +8,7 @@ import {MAX_CARD_TITLE_LENGTH} from './useCardTitles';
 import {dashboardGroups} from './dashboardGroups';
 import {cardHelp} from './cardHelp';
 export type DashboardCard = {id: string; title: string; kind: 'metric' | 'panel'; content: React.ReactNode};
-const STORAGE_KEY = 'netting.dashboard.card-order.v2.grouped';
+const STORAGE_KEY = 'netting.dashboard.card-order.v3.daily-order';
 function CardContent({card,onRename}: {card: DashboardCard;onRename?:()=>void}) {
   const children = React.Children.toArray((card.content as React.ReactElement<{children:React.ReactNode}>).props.children);
   const heading = <><span>{card.title}</span><Tooltip content={cardHelp[card.id]} openDelay={150} placement="bottom" className="card-help-tooltip"><button type="button" className="card-help" aria-label={`How it is calculated: ${card.title}`}>?</button></Tooltip>{onRename && <button type="button" className="card-rename" aria-label={`Rename: ${card.title}`} title="Edit card name" onClick={onRename}><AppIcon name="pencil" size={15}/></button>}</>;
@@ -37,7 +37,19 @@ export function DashboardGrid({cards, rearrange=false, loading = false, layoutId
   const groupForId=(id:string)=>dashboardGroups.find(group=>group.cards.includes(id))?.id ?? 'details';
   const groupedIds=dashboardGroups.flatMap(group=>group.cards).filter(id=>cards.some(card=>card.id===id));
   const ids = [...groupedIds,...cards.filter(card=>!groupedIds.includes(card.id)).map(card=>card.id)];
-  const [order,setOrder] = React.useState<string[]>(()=>{try{return normalizeOrder(JSON.parse(localStorage.getItem(storageKey) ?? 'null'),ids);}catch{return ids;}});
+  const [order,setOrder] = React.useState<string[]>(()=>{
+    try{
+      const saved=JSON.parse(localStorage.getItem(storageKey) ?? 'null');
+      if(Array.isArray(saved))return normalizeOrder(saved,ids);
+      const legacyKey='netting.dashboard.card-order.v2.grouped'+(layoutId==='overview'?'':'.'+layoutId);
+      let legacy=normalizeOrder(JSON.parse(localStorage.getItem(legacyKey) ?? 'null'),ids);
+      for(const group of dashboardGroups.filter(group=>['today-pnl','today-liq'].includes(group.id))){
+        const desired=group.cards.filter(id=>ids.includes(id));let index=0;
+        legacy=legacy.map(id=>desired.includes(id)?desired[index++]:id);
+      }
+      return legacy;
+    }catch{return ids;}
+  });
   const [active,setActive] = React.useState<string | null>(null);
   const [width,setWidth] = React.useState(0);
   const initial = React.useRef(order);

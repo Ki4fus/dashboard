@@ -51,6 +51,19 @@ for (const aliases of Object.values(renamedTitles)) {
   if (updated !== title) aliases[title] = updated;
  }
 }
+const dailyTitleChanges:Record<string,[string,string]>={
+ 'fixed-today':['Fixed Amt · Today (USD)','Fixed Amt (USD)'],
+ 'total-combined-today':['P&L+FX· Today (USD)','P&L+FX (USD)'],
+ 'total-latest':['P&L · Today (USD)','P&L (USD)'],
+ 'total-fx-today':['FX P&L · Today (USD)','FX P&L (USD)'],
+ 'total-liq-today':['LIQ FX P&L · Today (USD)','LIQ FX P&L (USD)'],
+ 'total-liq-amount-today':['LIQ FX · Today (USD)','Fixed LIQ (USD)'],
+};
+for(const [id,[previous,next]] of Object.entries(dailyTitleChanges)){
+ const aliases=renamedTitles[id] ?? (renamedTitles[id]={});
+ for(const key of Object.keys(aliases))aliases[key]=next;
+ aliases[previous]=next;
+}
 const STORAGE_KEY='netting.dashboard.card-titles.v1';
 export const MAX_CARD_TITLE_LENGTH=120;
 export function useCardTitles() {

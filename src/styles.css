@@ -98,3 +98,6 @@ button.currency-entry:focus-visible{outline:2px solid var(--currency-color);outl
 
 .group-grid--5{grid-template-columns:repeat(2,minmax(0,1fr))}.group-grid--5>.dashboard-card:last-child{grid-column:1/-1}
 @media(max-width:700px){.group-grid--5{grid-template-columns:minmax(0,1fr)}}
+
+.group-grid--6{grid-template-columns:repeat(2,minmax(0,1fr))}
+@media(max-width:700px){.group-grid--6{grid-template-columns:minmax(0,1fr)}}

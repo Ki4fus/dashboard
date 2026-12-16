@@ -1,4 +1,6 @@
 export const cardHelp: Record<string,string> = {
+ 'total-liq-amount-period': 'Sum of saved numeric W values from rows with valid numeric liquidity P&L in AB, starting at row 6988, over the selected date range including both endpoints. Dates come from the most recent W date header above. W date headers, blanks, errors and invalid numbers are excluded; dashes count as zero.',
+
  'total-liq-amount-today': 'Sum of saved numeric W values from the same rows used for liquidity P&L in AB, starting at row 6988. Only rows with valid numeric AB values are included. The date comes from the most recent W date header above and must equal today in Asia/Dubai. Independent of date filters. W date headers, blanks, errors and invalid numbers are excluded; dashes count as zero.',
 
  'total-liq-today': 'Sum of saved numeric column AB values (including numeric text with spaces, comma decimals or English thousands separators) from row 6988 onward, assigned to the most recent date header above in column W, up to the next date header, equal to today in Asia/Dubai. Independent of date filters and TOTAL rows. Blank cells and PNL currency headings are ignored; dashes count as zero; Excel errors and invalid dates are excluded. A dash is shown when no valid values are available.',

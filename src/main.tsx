@@ -85,20 +85,25 @@ function App() {
       hint:!rows.length?'No AB values under matching W date headers':invalid.length?`Excluded AB values: ${invalid.slice(0,5).map(row=>'AB'+row.row).join(', ')}${invalid.length>5?'…':''}`:'column AB'};
   };
   const liqToday=liqSummary(today,today),liqPeriod=liqSummary(from,to);
-  const liqFxRows=(data?.liquidity ?? []).filter(row=>row.date===today && row.value!==null && !row.issue);
-  const liqFxValid=liqFxRows.filter(row=>typeof row.fxAmount==='number' && !row.fxAmountIssue);
-  const liqFxAmount=liqFxValid.length?liqFxValid.reduce((sum,row)=>sum+row.fxAmount!,0):null;
-  const liqFxMissing=liqFxRows.filter(row=>typeof row.fxAmount!=='number' || row.fxAmountIssue);
+  const liqFxSummary=(start:string,end:string)=>{
+    const rows=(data?.liquidity ?? []).filter(row=>(!start || row.date>=start) && (!end || row.date<=end) && row.value!==null && !row.issue);
+    const valid=rows.filter(row=>typeof row.fxAmount==='number' && !row.fxAmountIssue);
+    const missing=rows.filter(row=>typeof row.fxAmount!=='number' || row.fxAmountIssue);
+    return {value:valid.length?valid.reduce((sum,row)=>sum+row.fxAmount!,0):null,
+      hint:missing.length?`Excluded W values: ${missing.slice(0,5).map(row=>'W'+row.row).join(', ')}`:'column W · matching AB rows'};
+  };
+  const liqFxToday=liqFxSummary(today,today),liqFxPeriod=liqFxSummary(from,to);
   const stats = [number(valid.length ? sum : null), number(pnlToday.our), number(valid.length ? sum / valid.length : null), change === null ? '—' : number(change) + '%', number(fixedValid.length ? fixedSum : null), number(fixedTodaySum)];
   const cards: DashboardCard[] = [
-    ...["P&L · Period (USD)","P&L · Today (USD)","P&L · Daily Average (USD)","P&L · Daily Change (%)","Fixed Amt · Period (USD)","Fixed Amt · Today (USD)"].map((label,i) => ({id:['total-period','total-latest','total-average','total-change','fixed-period','fixed-today'][i],title:label,kind:'metric' as const,content:<><div>{label}</div><strong className={i===3 ? changeColor(change) : undefined}>{stats[i]}</strong><small>{i===1 ? day(today) : i===5 ? day(today) : i===4 ? `Period · ${counted(fixedValid.length,'day')} · column U` : `${counted(valid.length,'day')} with numeric totals`}</small></>})),
-    {id:'total-liq-today',title:'LIQ FX P&L · Today (USD)',kind:'metric',content:<><div>LIQ FX P&L · Today (USD)</div><strong>{number(liqToday.value)}</strong><small>{day(today)} · {liqToday.hint}</small></>},
-    {id:'total-liq-amount-today',title:'LIQ FX · Today (USD)',kind:'metric',content:<><div>LIQ FX · Today (USD)</div><strong>{number(liqFxAmount)}</strong><small>{day(today)} · {liqFxMissing.length?`Excluded W values: ${liqFxMissing.slice(0,5).map(row=>'W'+row.row).join(', ')}`:'column W · matching AB rows'}</small></>},
+    ...["P&L · Period (USD)","P&L (USD)","P&L · Daily Average (USD)","P&L · Daily Change (%)","Fixed Amt · Period (USD)","Fixed Amt (USD)"].map((label,i) => ({id:['total-period','total-latest','total-average','total-change','fixed-period','fixed-today'][i],title:label,kind:'metric' as const,content:<><div>{label}</div><strong className={i===3 ? changeColor(change) : undefined}>{stats[i]}</strong><small>{i===1 ? day(today) : i===5 ? day(today) : i===4 ? `Period · ${counted(fixedValid.length,'day')} · column U` : `${counted(valid.length,'day')} with numeric totals`}</small></>})),
+    {id:'total-liq-today',title:'LIQ FX P&L (USD)',kind:'metric',content:<><div>LIQ FX P&L (USD)</div><strong>{number(liqToday.value)}</strong><small>{day(today)} · {liqToday.hint}</small></>},
+    {id:'total-liq-amount-today',title:'Fixed LIQ (USD)',kind:'metric',content:<><div>Fixed LIQ (USD)</div><strong>{number(liqFxToday.value)}</strong><small>{day(today)} · {liqFxToday.hint}</small></>},
+    {id:'total-liq-amount-period',title:'Fixed LIQ · Period (USD)',kind:'metric',content:<><div>Fixed LIQ · Period (USD)</div><strong>{number(liqFxPeriod.value)}</strong><small>Selected period · {liqFxPeriod.hint}</small></>},
     {id:'total-liq-period',title:'LIQ FX P&L · Period (USD)',kind:'metric',content:<><div>LIQ FX P&L · Period (USD)</div><strong>{number(liqPeriod.value)}</strong><small>Selected period · {liqPeriod.hint}</small></>},
     {id:'total-fx-period',title:'FX P&L · Period (USD)',kind:'metric',content:<><div>FX P&L · Period (USD)</div><strong>{number(pnlPeriod.fx)}</strong><small>Selected period · column T</small></>},
     {id:'total-combined-period',title:'P&L+FX· Period (USD)',kind:'metric',content:<><div>P&L+FX· Period (USD)</div><strong>{number(pnlPeriod.combined)}</strong><small>Selected period · Y + T</small></>},
-    {id:'total-fx-today',title:'FX P&L · Today (USD)',kind:'metric',content:<><div>FX P&L · Today (USD)</div><strong>{number(pnlToday.fx)}</strong><small>{day(today)} · column T</small></>},
-    {id:'total-combined-today',title:'P&L+FX· Today (USD)',kind:'metric',content:<><div>P&L+FX· Today (USD)</div><strong>{number(pnlToday.combined)}</strong><small>{day(today)} · Y + T</small></>},
+    {id:'total-fx-today',title:'FX P&L (USD)',kind:'metric',content:<><div>FX P&L (USD)</div><strong>{number(pnlToday.fx)}</strong><small>{day(today)} · column T</small></>},
+    {id:'total-combined-today',title:'P&L+FX (USD)',kind:'metric',content:<><div>P&L+FX (USD)</div><strong>{number(pnlToday.combined)}</strong><small>{day(today)} · Y + T</small></>},
     {id:'rate-today',title:"Avg. Rate · Today",kind:'metric',content:<><div>Avg. Rate · Today</div><strong>{number(rates.current.value)}</strong><small>{day(today)} · {rates.current.count} values in E</small></>},
     {id:'rate-period',title:"Avg. Rate · Period",kind:'metric',content:<><div>Avg. Rate · Period</div><strong>{number(rates.period.value)}</strong><small>Simple average of E · {rates.period.count} values</small></>},
     {id:'rate-change',title:"Rate · Daily Change (%)",kind:'metric',content:<><div>Rate · Daily Change (%)</div><strong className={changeColor(rates.change)}>{rates.change === null ? '—' : number(rates.change) + '%'}</strong><small>{rates.previousDate ? 'Compared with ' + day(rates.previousDate) : 'No earlier day with a rate'}</small></>},
