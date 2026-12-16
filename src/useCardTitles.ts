@@ -64,6 +64,8 @@ for(const [id,[previous,next]] of Object.entries(dailyTitleChanges)){
  for(const key of Object.keys(aliases))aliases[key]=next;
  aliases[previous]=next;
 }
+for(const key of Object.keys(renamedTitles['total-chart']))renamedTitles['total-chart'][key]='Daily performance';
+renamedTitles['total-chart']['Trend of P&L · Today (USD)']='Daily performance';
 const STORAGE_KEY='netting.dashboard.card-titles.v1';
 export const MAX_CARD_TITLE_LENGTH=120;
 export function useCardTitles() {
