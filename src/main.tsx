@@ -82,7 +82,7 @@ function App() {
     const valid=rows.filter(row=>row.value!==null && !row.issue);
     const invalid=rows.filter(row=>row.value===null || row.issue);
     return {value:valid.length?valid.reduce((sum,row)=>sum+row.value!,0):null,
-      hint:!rows.length?'No AC values under matching W date headers':invalid.length?`Excluded AC values: ${invalid.slice(0,5).map(row=>'AC'+row.row).join(', ')}${invalid.length>5?'…':''}`:'column AC'};
+      hint:!rows.length?'No AB values under matching W date headers':invalid.length?`Excluded AB values: ${invalid.slice(0,5).map(row=>'AB'+row.row).join(', ')}${invalid.length>5?'…':''}`:'column AB'};
   };
   const liqToday=liqSummary(today,today),liqPeriod=liqSummary(from,to);
   const stats = [number(valid.length ? sum : null), number(pnlToday.our), number(valid.length ? sum / valid.length : null), change === null ? '—' : number(change) + '%', number(fixedValid.length ? fixedSum : null), number(fixedTodaySum)];

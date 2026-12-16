@@ -36,15 +36,15 @@ function liquidityAmount(cell) {
     const decimal=text.lastIndexOf(',')>text.lastIndexOf('.')?',':'.';
     const group=decimal===','?'.':',';
     const parts=text.split(decimal);
-    if(parts.length!==2 || !/^\d+$/.test(parts[1]))return {value:null,issue:'Invalid numeric text in AC'};
+    if(parts.length!==2 || !/^\d+$/.test(parts[1]))return {value:null,issue:'Invalid numeric text in AB'};
     const groups=parts[0].replace(/^[+-]/,'').split(group);
-    if(groups.length>1 && (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(part=>!/^\d{3}$/.test(part))))return {value:null,issue:'Invalid numeric text in AC'};
+    if(groups.length>1 && (!/^\d{1,3}$/.test(groups[0]) || groups.slice(1).some(part=>!/^\d{3}$/.test(part))))return {value:null,issue:'Invalid numeric text in AB'};
     text=parts[0].split(group).join('')+'.'+parts[1];
   }else if(text.includes(',')){
     text=/^[+-]?\d{1,3}(?:,\d{3})+$/.test(text)?text.replace(/,/g,''):text.replace(',','.');
   }
   const value=/^[+-]?(?:\d+(?:\.\d*)?|\.\d+)$/.test(text)?Number(text):NaN;
-  return Number.isFinite(value)?{value,issue:null}:{value:null,issue:'No saved numeric value in AC'};
+  return Number.isFinite(value)?{value,issue:null}:{value:null,issue:'No saved numeric value in AB'};
 }
 async function readDashboard(file) {
   const book = new ExcelJS.Workbook();
@@ -63,8 +63,8 @@ async function readDashboard(file) {
     const dateHeader=wValue instanceof Date || (typeof wValue==='string' && /^(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-]\d{4})(?:T.*)?$/.test(wValue.trim())) || (typeof wValue==='number' && /[dy]/i.test(dateFormat));
     if(dateHeader)liquidityDay=liquidityDate(wValue,Boolean(book.properties.date1904));
     if(row.number>=6988 && liquidityDay){
-      const cell=row.getCell('AC'),raw=scalar(cell.value);
-      const header=typeof raw==='string' && /^(?:PNL|P&L)\s*[-·]?\s*USD$/i.test(raw.trim());
+      const cell=row.getCell('AB'),raw=scalar(cell.value);
+      const header=typeof raw==='string' && /^(?:PNL|P&L)\s*[-·]?\s*(?:USD|RUB)$/i.test(raw.trim());
       const blank=raw==null && cell.type!==ExcelJS.ValueType.Formula;
       if(!blank && !header && (!cell.isMerged || cell.master.address===cell.address)){
         const amount=liquidityAmount(cell);
