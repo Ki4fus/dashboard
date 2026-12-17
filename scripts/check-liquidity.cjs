@@ -12,8 +12,8 @@ const {readDashboard:desktop}=require('../electron/excel.cjs');
   ['1 234,56',1234.56],['1\u202f234.56',1234.56],['1,234.56',1234.56],['1.234,56',1234.56],['1,234',1234],['-45,67',-45.67],['(1,234.50)',-1234.5],['$ 1,234.50',1234.5],
   [{formula:'TEXT(1234.5,"0.00")',result:'1234.50'},1234.5],[{formula:'1-1',result:0},0],[{richText:[{text:'2 500,25'}]},2500.25],['hello',null],['1,2,3',null],[{error:'#VALUE!'},null],[{formula:'SUM(A1)'},null],['—',0]
  ];
- for(const [index,[value]] of cases.entries()){const row=6988+index;sheet.getCell(`W${row}`).value=new Date('2026-12-14T00:00:00Z');sheet.getCell(`AB${row}`).value=value;}
- sheet.getCell('W6987').value=new Date('2026-12-14T00:00:00Z');sheet.getCell('AB6987').value=999;
+ for(const [index,[value]] of cases.entries()){const row=6450+index;sheet.getCell(`W${row}`).value=new Date('2026-12-14T00:00:00Z');sheet.getCell(`AB${row}`).value=value;}
+ sheet.getCell('W6449').value=new Date('2026-12-14T00:00:00Z');sheet.getCell('AB6449').value=999;
  const directory=await fs.mkdtemp('/private/tmp/netting-liquidity-');
  try {
   const file=directory+'/fixture.xlsx';await book.xlsx.writeFile(file);const buffer=await fs.readFile(file);
@@ -21,11 +21,11 @@ const {readDashboard:desktop}=require('../electron/excel.cjs');
   assert.deepEqual(web.liquidity,local.liquidity,'Browser and desktop agree');
   assert.deepEqual(web.liquidity.map(row=>row.value),cases.map(([,expected])=>expected));
   assert.ok(web.liquidity.filter(row=>row.value===null).every(row=>row.issue),'Unavailable cells have diagnostic issues');
-  assert.equal(web.liquidity[0].row,6988,'Rows before 6988 are excluded');
+  assert.equal(web.liquidity[0].row,6450,'Rows before 6450 are excluded');
   const blocks=new ExcelJS.Workbook(),block=blocks.addWorksheet('RUB Deals Rates');
   block.getCell('A1').value=new Date('2026-12-14T00:00:00Z');block.getCell('A2').value='TOTAL';block.getCell('Y2').value=0;
-  block.getCell('W6987').value=new Date('2026-12-13T00:00:00Z');block.getCell('AB6987').value=999;
-  block.getCell('W6988').value=4444.44;block.getCell('AB6988').value=10;
+  block.getCell('W6449').value=new Date('2026-12-13T00:00:00Z');block.getCell('AB6449').value=999;
+  block.getCell('W6450').value=4444.44;block.getCell('AB6450').value=10;
   block.mergeCells('W7006:Z7006');block.getCell('W7006').value=new Date('2026-12-14T00:00:00Z');
   block.getCell('W7014').value=3333333.33;block.getCell('AB7014').value='PNL - RUB';block.getCell('AA7014').value=80;
   block.getCell('W7017').value=12345.67;block.getCell('AD7017').value=8000;block.getCell('AB7017').value={formula:'AD7017/AA7014',result:100};
@@ -36,7 +36,7 @@ const {readDashboard:desktop}=require('../electron/excel.cjs');
   await blocks.xlsx.writeFile(file);const blockBuffer=await fs.readFile(file);
   const blockWeb=await exports.readDashboard(blockBuffer.buffer.slice(blockBuffer.byteOffset,blockBuffer.byteOffset+blockBuffer.byteLength),'blocks.xlsx');
   assert.deepEqual(blockWeb.liquidity,(await desktop(file)).liquidity);
-  assert.deepEqual(blockWeb.liquidity.map(row=>[row.row,row.date,row.value]),[[6988,'2026-12-13',10],[7017,'2026-12-14',100],[7018,'2026-12-14',245.75],[7022,'2026-12-15',25]]);
+  assert.deepEqual(blockWeb.liquidity.map(row=>[row.row,row.date,row.value]),[[6450,'2026-12-13',10],[7017,'2026-12-14',100],[7018,'2026-12-14',245.75],[7022,'2026-12-15',25]]);
   assert.equal(blockWeb.liquidity.filter(row=>row.date==='2026-12-14').reduce((sum,row)=>sum+(row.fxAmount ?? 0),0).toFixed(2),'111111.10','W amounts come from the exact same AB rows, excluding the date and PNL headings');
   assert.ok(web.liquidity.every(row=>row.fxAmount===null),'A W date header is never a numeric FX amount');
   assert.equal(blockWeb.liquidity.filter(row=>row.date==='2026-12-14').reduce((sum,row)=>sum+row.value,0),345.75,'Screenshot regression: AB7017 + AB7018 belongs to W7006');

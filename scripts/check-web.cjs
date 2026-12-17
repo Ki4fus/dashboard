@@ -12,12 +12,12 @@ const {readDashboard} = require('../electron/excel.cjs');
  sheet.spliceRows(2,0,[],[]);
  for(const [row,currency,value] of [[2,'EUR',100],[3,'GBP',50]]){sheet.getCell(`A${row}`).value=new Date(day+'T00:00:00Z');sheet.getCell(`L${row}`).value=currency;sheet.getCell(`U${row}`).value=value;}
  const previousLiqDay=new Date(new Date(day+'T00:00:00Z').getTime()-86400000);
- for(const [row,date,value] of [[6987,new Date(day+'T00:00:00Z'),900],[6988,previousLiqDay,{formula:'10+2.5',result:12.5}],[6989,previousLiqDay,5.25],[6990,previousLiqDay,7],[6991,previousLiqDay,'—'],[6993,previousLiqDay,{error:'#DIV/0!'}]]){sheet.getCell(`W${row}`).value=date;sheet.getCell(`AB${row}`).value=value;}
+ for(const [row,date,value] of [[6449,new Date(day+'T00:00:00Z'),900],[6450,previousLiqDay,{formula:'10+2.5',result:12.5}],[6989,previousLiqDay,5.25],[6990,previousLiqDay,7],[6991,previousLiqDay,'—'],[6993,previousLiqDay,{error:'#DIV/0!'}]]){sheet.getCell(`W${row}`).value=date;sheet.getCell(`AB${row}`).value=value;}
  sheet.getCell('W6992').value='31/02/2026';sheet.getCell('AB6992').value=999;
  sheet.mergeCells('W7006:Z7006');sheet.getCell('W7006').value=new Date(day+'T00:00:00Z');
  sheet.getCell('AB7014').value='PNL - RUB';sheet.getCell('W7017').value=12345.67;sheet.getCell('W7018').value=98765.43;
  sheet.getCell('AB7017').value={formula:'AD7017/AA7014',result:100};sheet.getCell('AB7018').value={formula:'AD7018/AA7014',result:245.75};
- sheet.getCell('W6987').value=previousLiqDay;sheet.getCell('W6988').value=10.25;
+ sheet.getCell('W6449').value=previousLiqDay;sheet.getCell('W6450').value=10.25;
  const bytes=Buffer.from(await book.xlsx.writeBuffer());
  const fixture='/private/tmp/netting-web-fixture.xlsx';await fs.writeFile(fixture,bytes);
  const expected=await readDashboard(fixture);

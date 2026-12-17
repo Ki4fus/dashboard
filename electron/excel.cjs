@@ -62,7 +62,7 @@ async function readDashboard(file) {
     const dateFormat=(wCell.numFmt ?? '').replace(/"[^"]*"|\[[^\]]*\]/g,'');
     const dateHeader=wValue instanceof Date || (typeof wValue==='string' && /^(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-]\d{4})(?:T.*)?$/.test(wValue.trim())) || (typeof wValue==='number' && /[dy]/i.test(dateFormat));
     if(dateHeader)liquidityDay=liquidityDate(wValue,Boolean(book.properties.date1904));
-    if(row.number>=6988 && liquidityDay){
+    if(row.number>=6450 && liquidityDay){
       const cell=row.getCell('AB'),raw=scalar(cell.value);
       const header=typeof raw==='string' && /^(?:PNL|P&L)\s*[-·]?\s*(?:USD|RUB)$/i.test(raw.trim());
       const blank=raw==null && cell.type!==ExcelJS.ValueType.Formula;
