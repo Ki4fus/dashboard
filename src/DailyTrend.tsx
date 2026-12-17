@@ -32,7 +32,7 @@ export function DailyTrend({points,from,to,dark}:{points:Point[];from:string;to:
   <section className="trend-panel trend-panel--percent" data-trend="percent" aria-labelledby={`${labelId}-percent`}>
    <div className="trend-panel-heading"><h3 id={`${labelId}-percent`}><span className="trend-swatch" aria-hidden="true"/>P&amp;L+FX / Fixed Amt · %</h3><div className="trend-latest"><strong>{number(last?.percentage)}<span>%</span></strong><small>{last && day(last.date)}</small></div></div>
    {percentages.length > 0 ? <>
-    <p className="trend-reference"><span className="trend-reference-swatch" style={{color:minimumColor}} aria-hidden="true"/>Minimum return · {minimumReturnPercent}%</p>
+    <p className="trend-reference"><span className="trend-reference-swatch" style={{color:minimumColor}} aria-hidden="true"/>Min margin · {minimumReturnPercent}%</p>
     <div className="trend-plot"><Chart data={{
     chart:{margin:{left:4,right:12,top:12,bottom:0}},legend:{enabled:false},
     yAxis:[{
