@@ -5,12 +5,19 @@ import {dailyPerformance} from './dailyPnl';
 
 const number=(value:unknown)=>typeof value==='number'?value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
 const day=(date:string)=>date.split('-').reverse().join('/');
+const minimumReturnPercent = 0.4;
 export function DailyTrend({points,from,to,dark}:{points:Point[];from:string;to:string;dark:boolean}) {
  const labelId=useId();
  const rows=dailyPerformance(points,from,to);
  const last=rows.at(-1);
  const categories=rows.map(row=>day(row.date));
  const percentColor=dark?'#7fd5d7':'#0f8991';
+ const minimumColor = dark ? '#ff858e' : '#c63846';
+ const percentages = rows.flatMap(row => row.percentage === null ? [] : [row.percentage]);
+ const lowestPercent = Math.min(...percentages);
+ const highestPercent = Math.max(...percentages);
+ // Leave space around the reference line when it falls outside the data range.
+ const referencePadding = Math.max(0.02, (Math.max(highestPercent, minimumReturnPercent) - Math.min(lowestPercent, minimumReturnPercent)) * 0.05);
  if(!rows.length)return <div className="empty"><span className="chart-icon">▥</span><h3>No numeric totals in the selected period</h3><p>Load an Excel workbook or change the date range.</p></div>;
  return <div className="daily-trend" aria-label="Separate daily P&L and percentage charts">
   <section className="trend-panel" data-trend="usd" aria-labelledby={`${labelId}-usd`}>
@@ -24,12 +31,22 @@ export function DailyTrend({points,from,to,dark}:{points:Point[];from:string;to:
   </section>
   <section className="trend-panel trend-panel--percent" data-trend="percent" aria-labelledby={`${labelId}-percent`}>
    <div className="trend-panel-heading"><h3 id={`${labelId}-percent`}><span className="trend-swatch" aria-hidden="true"/>P&amp;L+FX / Fixed Amt · %</h3><div className="trend-latest"><strong>{number(last?.percentage)}<span>%</span></strong><small>{last && day(last.date)}</small></div></div>
-   {rows.some(row=>row.percentage!==null)?<div className="trend-plot"><Chart data={{
+   {percentages.length > 0 ? <>
+    <p className="trend-reference"><span className="trend-reference-swatch" style={{color:minimumColor}} aria-hidden="true"/>Minimum return · {minimumReturnPercent}%</p>
+    <div className="trend-plot"><Chart data={{
     chart:{margin:{left:4,right:12,top:12,bottom:0}},legend:{enabled:false},
-    yAxis:[{labels:{numberFormat:{precision:2,lang:'en',unit:null,postfix:'%'}},plotLines:[{value:0,color:dark?'#68646e':'#9ca8af',width:1}]}],
+    yAxis:[{
+     min: lowestPercent >= minimumReturnPercent ? minimumReturnPercent - referencePadding : undefined,
+     max: highestPercent <= minimumReturnPercent ? minimumReturnPercent + referencePadding : undefined,
+     labels:{numberFormat:{precision:2,lang:'en',unit:null,postfix:'%'}},
+     plotLines:[
+      {value:0,color:dark?'#68646e':'#9ca8af',width:1},
+      {value:minimumReturnPercent,color:minimumColor,width:2,dashStyle:'Dash'},
+     ],
+    }],
     xAxis:{type:'category',categories},
     series:{data:[{type:'line',name:'P&L+FX / Fixed Amt (%)',color:percentColor,nullMode:'skip',marker:{enabled:true,radius:3},tooltip:{valueFormat:{type:'custom',formatter:({value})=>number(value)+'%'}},data:rows.map((row,index)=>({x:index,y:row.percentage}))}]},
-   }}/></div>:<div className="trend-no-data">No ratio values: Fixed Amt is missing or zero.</div>}
+   }}/></div></> : <div className="trend-no-data">No ratio values: Fixed Amt is missing or zero.</div>}
   </section>
  </div>;
 }
