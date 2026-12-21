@@ -10,7 +10,7 @@ import {useCardTitles} from './useCardTitles';
 import {AppIcon} from './Icons';
 import {DateFilter} from './DateFilter';
 import {DashboardGrid, type DashboardCard} from './DashboardGrid';
-import {dailyPnl,periodPnl} from './dailyPnl';
+import {dailyPerformance,dailyPnl,periodPnl} from './dailyPnl';
 import {analytics} from './analytics';
 import type {Data} from './data';
 configure({lang:'en'});
@@ -68,8 +68,10 @@ function App() {
   const fixedValid = visible.filter(p => p.fixedUsdAmount !== null && !p.fixedIssue);
   const fixedSum = fixedValid.reduce((s,p) => s + p.fixedUsdAmount!, 0);
   const sum = valid.reduce((s,p) => s + p.total!, 0);
-  const latest = visible.at(-1), previous = visible.at(-2);
-  const change = latest?.total != null && previous?.total != null && previous.total !== 0 ? (latest.total - previous.total) / Math.abs(previous.total) * 100 : null;
+  const performance = dailyPerformance(visible, '', '');
+  const change = performance.at(-1)?.pnlChange ?? null;
+  const fixedDays = performance.flatMap(row => row.fixed === null ? [] : [row.fixed]);
+  const fixedDailyAverage = fixedDays.length ? fixedDays.reduce((total, value) => total + value, 0) / fixedDays.length : null;
   const issues = (data?.points ?? []).filter(p => p.issue);
 
   const rates = analytics(data?.operations ?? [], today, from, to);
@@ -95,6 +97,7 @@ function App() {
   const liqFxToday=liqFxSummary(today,today),liqFxPeriod=liqFxSummary(from,to);
   const stats = [number(valid.length ? sum : null), number(pnlToday.our), number(valid.length ? sum / valid.length : null), change === null ? '—' : number(change) + '%', number(fixedValid.length ? fixedSum : null), number(fixedTodaySum)];
   const cards: DashboardCard[] = [
+    {id:'fixed-average',title:'Fixed Amt · Daily Average (USD)',kind:'metric',content:<><div>Fixed Amt · Daily Average (USD)</div><strong>{number(fixedDailyAverage)}</strong><small>{counted(fixedDays.length,'day')} with numeric Fixed Amt</small></>},
     ...["P&L · Period (USD)","P&L (USD)","P&L · Daily Average (USD)","P&L · Daily Change (%)","Fixed Amt · Period (USD)","Fixed Amt (USD)"].map((label,i) => ({id:['total-period','total-latest','total-average','total-change','fixed-period','fixed-today'][i],title:label,kind:'metric' as const,content:<><div>{label}</div><strong className={i===3 ? changeColor(change) : undefined}>{stats[i]}</strong><small>{i===1 ? day(today) : i===5 ? day(today) : i===4 ? `Period · ${counted(fixedValid.length,'day')} · column U` : `${counted(valid.length,'day')} with numeric totals`}</small></>})),
     {id:'total-liq-today',title:'LIQ FX P&L (USD)',kind:'metric',content:<><div>LIQ FX P&L (USD)</div><strong>{number(liqToday.value)}</strong><small>{day(today)} · {liqToday.hint}</small></>},
     {id:'total-liq-amount-today',title:'Fixed LIQ (USD)',kind:'metric',content:<><div>Fixed LIQ (USD)</div><strong>{number(liqFxToday.value)}</strong><small>{day(today)} · {liqFxToday.hint}</small></>},
@@ -108,7 +111,7 @@ function App() {
     {id:'rate-period',title:"Avg. Rate · Period",kind:'metric',content:<><div>Avg. Rate · Period</div><strong>{number(rates.period.value)}</strong><small>Simple average of E · {rates.period.count} values</small></>},
     {id:'rate-change',title:"Rate · Daily Change (%)",kind:'metric',content:<><div>Rate · Daily Change (%)</div><strong className={changeColor(rates.change)}>{rates.change === null ? '—' : number(rates.change) + '%'}</strong><small>{rates.previousDate ? 'Compared with ' + day(rates.previousDate) : 'No earlier day with a rate'}</small></>},
     {id:'currencies',title:"Currency breakdown",kind:'panel',content:<><h2>Currency breakdown</h2><p>Column L · share of Fixed Amount (U) for the selected period</p>{rates.currencyIssue ? <div className="empty"><h3>Negative currency totals</h3><p>A pie chart requires non-negative currency totals.</p></div> : rates.currencies.length ? <CurrencyBreakdown currencies={rates.currencies}/> : <div className="empty"><h3>No transactions in the selected period</h3></div>}</>},
-    {id:'total-chart',title:"Daily performance",kind:'panel',content:<><h2>Daily performance</h2><p>Selected period · Daily P&amp;L and P&amp;L+FX / Fixed Amt</p><DailyTrend points={data?.points ?? []} from={from} to={to} dark={theme==='dark'}/></>},
+    {id:'total-chart',title:"Daily performance",kind:'panel',content:<><h2>Daily performance</h2><p>Selected period · Daily P&amp;L and P&amp;L+FX / Fixed Amt</p><DailyTrend rows={performance} dark={theme==='dark'}/></>},
     {id:'daily-table',title:"Daily data",kind:'panel',content:<><h2>Daily data</h2><div className="table-scroll"><table><thead><tr><th>Date</th><th>P&L (USD)</th><th>Fixed Amount (USD)</th><th>Excel row</th><th>Status</th></tr></thead><tbody>{visible.length ? [...visible].reverse().map(p=><tr key={p.row}><td>{day(p.date!)}</td><td className="numeric-value">{number(p.total)}</td><td className="numeric-value" title={p.fixedIssue ?? undefined}>{number(p.fixedUsdAmount)}</td><td>{p.row}</td><td>{p.issue ?? 'Saved Excel total'}</td></tr>) : <tr><td colSpan={5} className="empty-row">No data loaded or no data in this period</td></tr>}</tbody></table></div></>},
     {id:'date-issues',title:"Check Excel dates",kind:'panel',content:<><h2>Check Excel dates</h2><p>These blocks have missing or conflicting dates. Their totals are excluded from the trend until corrected.</p>{issues.filter(p=>!p.date).map(p=><p key={p.row}>Row {p.row}: {p.issue}</p>)}</>},
   ];

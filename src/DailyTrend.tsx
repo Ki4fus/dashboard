@@ -1,14 +1,13 @@
 import {Chart} from '@gravity-ui/charts';
 import {useId} from 'react';
-import type {Point} from './data';
-import {dailyPerformance} from './dailyPnl';
+import type {dailyPerformance} from './dailyPnl';
 
 const number=(value:unknown)=>typeof value==='number'?value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
 const day=(date:string)=>date.split('-').reverse().join('/');
+const dailyChange=(value:number|null)=>value===null?'—':`${value>0?'+':''}${number(value)}%`;
 const minimumReturnPercent = 0.4;
-export function DailyTrend({points,from,to,dark}:{points:Point[];from:string;to:string;dark:boolean}) {
+export function DailyTrend({rows,dark}:{rows:ReturnType<typeof dailyPerformance>;dark:boolean}) {
  const labelId=useId();
- const rows=dailyPerformance(points,from,to);
  const last=rows.at(-1);
  const categories=rows.map(row=>day(row.date));
  const percentColor=dark?'#7fd5d7':'#0f8991';
@@ -21,12 +20,16 @@ export function DailyTrend({points,from,to,dark}:{points:Point[];from:string;to:
  if(!rows.length)return <div className="empty"><span className="chart-icon">▥</span><h3>No numeric totals in the selected period</h3><p>Load an Excel workbook or change the date range.</p></div>;
  return <div className="daily-trend" aria-label="Separate daily P&L and percentage charts">
   <section className="trend-panel" data-trend="usd" aria-labelledby={`${labelId}-usd`}>
-   <div className="trend-panel-heading"><h3 id={`${labelId}-usd`}><span className="trend-swatch" aria-hidden="true"/>P&amp;L · USD</h3><div className="trend-latest"><strong>{number(last?.our)} <span>USD</span></strong><small>{last && day(last.date)}</small></div></div>
+   <div className="trend-panel-heading"><h3 id={`${labelId}-usd`}><span className="trend-swatch" aria-hidden="true"/>P&amp;L · USD</h3><div className="trend-latest"><strong>{number(last?.our)} <span>USD</span></strong><small>{last && day(last.date)}{last?.pnlChange != null && ` · ${dailyChange(last.pnlChange)} vs previous day`}</small></div></div>
    {rows.some(row=>row.our!==null)?<div className="trend-plot"><Chart data={{
     chart:{margin:{left:4,right:12,top:12,bottom:0}},legend:{enabled:false},
     yAxis:[{labels:{numberFormat:{precision:2,showRankDelimiter:true,lang:'en',unit:'auto'}},plotLines:[{value:0,color:dark?'#68646e':'#9ca8af',width:1}]}],
     xAxis:{type:'category',categories},
-    series:{data:[{type:'line',name:'P&L (USD)',color:'#3585f5',nullMode:'skip',marker:{enabled:true,radius:3},tooltip:{valueFormat:{type:'custom',formatter:({value})=>number(value)+' USD'}},data:rows.map((row,index)=>({x:index,y:row.our}))}]},
+    tooltip:{rows:[
+     {cells:[{id:'name',source:'series.name'},{id:'value',source:'data.y',align:'end'}]},
+     {cells:[{id:'name',source:()=> 'Change vs previous day'},{id:'change',source:'data.custom.change',align:'end'}]},
+    ]},
+    series:{data:[{type:'line',name:'P&L (USD)',color:'#3585f5',nullMode:'skip',marker:{enabled:true,radius:3},tooltip:{valueFormat:{type:'custom',formatter:({value})=>number(value)+' USD'}},data:rows.map((row,index)=>({x:index,y:row.our,custom:{change:dailyChange(row.pnlChange)}}))}]},
    }}/></div>:<div className="trend-no-data">No P&amp;L values in the selected period.</div>}
   </section>
   <section className="trend-panel trend-panel--percent" data-trend="percent" aria-labelledby={`${labelId}-percent`}>

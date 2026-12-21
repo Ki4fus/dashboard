@@ -35,12 +35,19 @@ export function dailyPerformance(points:Point[],from:string,to:string) {
     if(!point.date || (from && point.date<from) || (to && point.date>to))continue;
     const rows=days.get(point.date) ?? [];rows.push(point);days.set(point.date,rows);
   }
-  return [...days].sort(([a],[b])=>a.localeCompare(b)).map(([date,rows])=>{
+  const totals = [...days].sort(([a],[b])=>a.localeCompare(b)).map(([date,rows])=>{
     const pnl=summarizeDay(rows);
     // Match the Fixed Amt card: include saved, valid U totals and retain numeric zero.
     const fixedRows=rows.filter(row=>typeof row.fixedUsdAmount==='number' && Number.isFinite(row.fixedUsdAmount) && !row.fixedIssue);
     const fixed=fixedRows.length?fixedRows.reduce((sum,row)=>sum+row.fixedUsdAmount!,0):null;
     const ratio=fixed!==null && fixed!==0?pnl.combined/fixed*100:null;
     return {date,our:pnl.our,combined:pnl.combined,fixed,percentage:ratio!==null && Number.isFinite(ratio)?ratio:null};
+  });
+  return totals.map((day, index) => {
+    const previous = totals[index - 1];
+    const pnlChange = day.our !== null && previous?.our != null && previous.our !== 0
+      ? (day.our - previous.our) / Math.abs(previous.our) * 100
+      : null;
+    return {...day, pnlChange: pnlChange !== null && Number.isFinite(pnlChange) ? pnlChange : null};
   });
 }
