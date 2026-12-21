@@ -11,9 +11,6 @@ const renamedTitles:Record<string,Record<string,string>>={
   "total-average": {
     "TOTAL \u00b7 \u0441\u0440\u0435\u0434\u043d\u0435\u0435 \u0437\u0430 \u0434\u0435\u043d\u044c, USD": "Our P&L \u00b7 Daily Average (USD)"
   },
-  "total-change": {
-    "TOTAL \u00b7 \u0438\u0437\u043c\u0435\u043d\u0435\u043d\u0438\u0435 \u043a \u043f\u0440\u0435\u0434\u044b\u0434\u0443\u0449\u0435\u043c\u0443 \u0434\u043d\u044e": "Our P&L \u00b7 Daily Change (%)"
-  },
   "fixed-period": {
     "FIXED USD AMOUNT \u00b7 \u0437\u0430 \u043f\u0435\u0440\u0438\u043e\u0434": "Fixed Amt \u00b7 Period (USD)",
     "Fixed USD \u00b7 Period": "Fixed Amt \u00b7 Period (USD)"

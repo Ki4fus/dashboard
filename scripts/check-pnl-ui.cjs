@@ -5,8 +5,9 @@ const path=require('node:path');
 (async()=>{
  const today=new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Dubai',year:'numeric',month:'2-digit',day:'2-digit'}).format(new Date());
  const previous=new Date(new Date(today+'T00:00:00Z').getTime()-86400000).toISOString().slice(0,10);
- const point=(date,total,fxPnl,row)=>({date,total,fxPnl,row,fixedUsdAmount:50,issue:null,fxIssue:null,fixedIssue:null});
- const data={name:'Pnl fixture.xlsx',sheet:'RUB Deals Rates',updated:new Date().toISOString(),operations:[],points:[point(previous,999,888,3),point(today,120.25,30.5,5)]};
+ const earlier=new Date(new Date(previous+'T00:00:00Z').getTime()-86400000).toISOString().slice(0,10);
+ const point=(date,total,fxPnl,row,fixedUsdAmount=50)=>({date,total,fxPnl,row,fixedUsdAmount,issue:null,fxIssue:null,fixedIssue:null});
+ const data={name:'Pnl fixture.xlsx',sheet:'RUB Deals Rates',updated:new Date().toISOString(),operations:[],points:[point(earlier,700,0,1,0),point(previous,999,888,3,100),point(today,120.25,30.5,5)]};
  const profile=await fs.mkdtemp('/private/tmp/netting-pnl-ui-');const env={...process.env,NETTING_TEST_PROFILE:profile};delete env.ELECTRON_RUN_AS_NODE;
  const app=await electron.launch({args:[path.resolve('scripts/ui-fixture.cjs')],env});
  try{
@@ -18,8 +19,12 @@ const path=require('node:path');
  assert.equal(await card('P&L+FX (USD)').locator('strong').textContent(),'150.75');
  assert.equal(await card('Fixed Amt · Period (USD)').count(),1);assert.equal(await card('Fixed Amt (USD)').count(),1);
  await page.getByRole('button',{name:'How it is calculated: FX P&L (USD)',exact:true}).hover();await page.getByRole('tooltip').waitFor();assert.ok((await page.getByRole('tooltip').textContent()).includes('T'));await page.mouse.move(1,1);
+ const margin=card('Margin · Daily Average (%)').locator('strong');
+ await page.getByRole('button',{name:'All dates',exact:true}).click();
+ assert.equal(await margin.textContent(),'1,094.25%','Equal weight per day, with zero Fixed Amt excluded');
  await page.getByRole('textbox',{name:'From',exact:true}).fill(previous.split('-').reverse().join('/'));await page.getByRole('textbox',{name:'To',exact:true}).fill(previous.split('-').reverse().join('/'));
  assert.equal(await card('P&L (USD)').locator('strong').textContent(),'120.25');assert.equal(await card('P&L+FX (USD)').locator('strong').textContent(),'150.75');
+ assert.equal(await margin.textContent(),'1,887.00%','Margin follows the selected period');
  assert.equal(await page.locator('aside,#dashboard-sidebar').count(),0,'Sidebar is removed');
  for(const [our,fx,expected] of [[120.25,null,'120.25'],[null,30.5,'30.50'],[null,null,'0.00']]) {
   const next={...data,points:[point(previous,999,888,3),point(today,our,fx,5)]};

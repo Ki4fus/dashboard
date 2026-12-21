@@ -69,7 +69,8 @@ function App() {
   const fixedSum = fixedValid.reduce((s,p) => s + p.fixedUsdAmount!, 0);
   const sum = valid.reduce((s,p) => s + p.total!, 0);
   const performance = dailyPerformance(visible, '', '');
-  const change = performance.at(-1)?.pnlChange ?? null;
+  const dailyMargins = performance.flatMap(row => row.percentage === null ? [] : [row.percentage]);
+  const averageMargin = dailyMargins.length ? dailyMargins.reduce((total, value) => total + value, 0) / dailyMargins.length : null;
   const fixedDays = performance.flatMap(row => row.fixed === null ? [] : [row.fixed]);
   const fixedDailyAverage = fixedDays.length ? fixedDays.reduce((total, value) => total + value, 0) / fixedDays.length : null;
   const issues = (data?.points ?? []).filter(p => p.issue);
@@ -95,10 +96,16 @@ function App() {
       hint:missing.length?`Excluded W values: ${missing.slice(0,5).map(row=>'W'+row.row).join(', ')}`:'column W · matching AB rows'};
   };
   const liqFxToday=liqFxSummary(today,today),liqFxPeriod=liqFxSummary(from,to);
-  const stats = [number(valid.length ? sum : null), number(pnlToday.our), number(valid.length ? sum / valid.length : null), change === null ? '—' : number(change) + '%', number(fixedValid.length ? fixedSum : null), number(fixedTodaySum)];
   const cards: DashboardCard[] = [
     {id:'fixed-average',title:'Fixed Amt · Daily Average (USD)',kind:'metric',content:<><div>Fixed Amt · Daily Average (USD)</div><strong>{number(fixedDailyAverage)}</strong><small>{counted(fixedDays.length,'day')} with numeric Fixed Amt</small></>},
-    ...["P&L · Period (USD)","P&L (USD)","P&L · Daily Average (USD)","P&L · Daily Change (%)","Fixed Amt · Period (USD)","Fixed Amt (USD)"].map((label,i) => ({id:['total-period','total-latest','total-average','total-change','fixed-period','fixed-today'][i],title:label,kind:'metric' as const,content:<><div>{label}</div><strong className={i===3 ? changeColor(change) : undefined}>{stats[i]}</strong><small>{i===1 ? day(today) : i===5 ? day(today) : i===4 ? `Period · ${counted(fixedValid.length,'day')} · column U` : `${counted(valid.length,'day')} with numeric totals`}</small></>})),
+    {id:'total-margin-average',title:'Margin · Daily Average (%)',kind:'metric',content:<><div>Margin · Daily Average (%)</div><strong>{averageMargin === null ? '—' : `${number(averageMargin)}%`}</strong><small>{counted(dailyMargins.length,'day')} with a margin value</small></>},
+    ...[
+      {id:'total-period',title:'P&L · Period (USD)',value:valid.length ? sum : null,detail:`${counted(valid.length,'day')} with numeric totals`},
+      {id:'total-latest',title:'P&L (USD)',value:pnlToday.our,detail:day(today)},
+      {id:'total-average',title:'P&L · Daily Average (USD)',value:valid.length ? sum / valid.length : null,detail:`${counted(valid.length,'day')} with numeric totals`},
+      {id:'fixed-period',title:'Fixed Amt · Period (USD)',value:fixedValid.length ? fixedSum : null,detail:`Period · ${counted(fixedValid.length,'day')} · column U`},
+      {id:'fixed-today',title:'Fixed Amt (USD)',value:fixedTodaySum,detail:day(today)},
+    ].map(({id,title,value,detail})=>({id,title,kind:'metric' as const,content:<><div>{title}</div><strong>{number(value)}</strong><small>{detail}</small></>})),
     {id:'total-liq-today',title:'LIQ FX P&L (USD)',kind:'metric',content:<><div>LIQ FX P&L (USD)</div><strong>{number(liqToday.value)}</strong><small>{day(today)} · {liqToday.hint}</small></>},
     {id:'total-liq-amount-today',title:'Fixed LIQ (USD)',kind:'metric',content:<><div>Fixed LIQ (USD)</div><strong>{number(liqFxToday.value)}</strong><small>{day(today)} · {liqFxToday.hint}</small></>},
     {id:'total-liq-amount-period',title:'Fixed LIQ · Period (USD)',kind:'metric',content:<><div>Fixed LIQ · Period (USD)</div><strong>{number(liqFxPeriod.value)}</strong><small>Selected period · {liqFxPeriod.hint}</small></>},

@@ -10,6 +10,6 @@ export const dashboardGroups:DashboardGroup[] = [
  {id:'today-pnl',title:"Today's deals",cards:['fixed-today','total-combined-today','total-latest','total-fx-today']},
  {id:'today-liq',title:"Today's liquidity",cards:['total-liq-amount-today','total-liq-today']},
  {id:'period',title:'Period totals',cards:periodSubgroups.flatMap(group=>group.cards),subgroups:periodSubgroups},
- {id:'performance',title:'Daily performance',cards:['total-average','total-change','fixed-average']},
+ {id:'performance',title:'Daily performance',cards:['total-average','fixed-average','total-margin-average']},
  {id:'rates',title:'Exchange rates',cards:['rate-today','rate-period','rate-change']},
 ];
