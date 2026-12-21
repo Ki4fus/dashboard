@@ -14,5 +14,5 @@ export function analytics(operations: Operation[], today: string, from: string, 
     const name = p.currency || 'Unspecified';
     currencies.set(name, (currencies.get(name) ?? 0)+p.fixedUsdAmount!);
   }
-  return {current, period: average(inPeriod), previousDate, change, currencyIssue: [...currencies.values()].some(v=>v<0), currencies: [...currencies].map(([name,value])=>({name,value})).filter(p=>p.value!==0).sort((a,b)=>b.value-a.value)};
+  return {current, period: average(inPeriod), previousDate, change, currencies: [...currencies].map(([name,value])=>({name,value})).filter(p=>p.value!==0).sort((a,b)=>b.value-a.value)};
 }

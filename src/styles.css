@@ -90,6 +90,7 @@ button.currency-entry:hover,button.currency-entry.is-selected{border-color:var(-
 button.currency-entry:focus-visible{outline:2px solid var(--currency-color);outline-offset:3px}
 .currency-dot{background:var(--currency-color)}.currency-share{font-weight:600;color:var(--g-color-text-primary);font-variant-numeric:tabular-nums}.currency-amount{display:block}.currency-amount small{font-size:11px;color:var(--g-color-text-secondary);font-weight:500}.currency-bar{display:block;height:4px;border-radius:4px;background:var(--g-color-base-generic);margin-top:12px;overflow:hidden}.currency-bar>span{display:block;height:100%;background:var(--currency-color);border-radius:inherit;min-width:2px}
 @media(prefers-reduced-motion:reduce){.donut-segment,button.currency-entry{transition:none}}
+.currency-total{grid-column:1/-1;display:flex;flex-wrap:wrap;justify-content:space-between;gap:6px 12px;padding:8px 2px 0;border-top:1px solid var(--g-color-line-generic);font-size:13px;font-variant-numeric:tabular-nums}
 @media(max-width:700px){.currency-donut{min-height:240px}.currency-donut svg{max-width:280px}.donut-center strong{font-size:30px}}
 
 /* Cards move only while the header layout toggle is enabled. */
