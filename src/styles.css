@@ -47,11 +47,13 @@ main.auth-main{display:grid;place-items:center;width:100%;max-width:none;min-hei
 .shell{display:block}.shell>main.dashboard-main{width:100%;max-width:1600px;margin-inline:auto}.dashboard-title{display:flex;align-items:center;gap:12px}.dashboard-title img{display:block;flex-shrink:0}.dashboard-title span{min-width:0}.dashboard-title+.subtitle{margin-top:8px}@media(max-width:700px){.dashboard-title{gap:9px}.dashboard-title img{width:28px;height:28px}}
 /* Fixed block hierarchy with ergonomic layouts for each metric family. */
 .metric-groups{display:flex;flex-direction:column;gap:24px;margin-bottom:28px}
-.metric-group{padding:22px;border:1px solid var(--g-color-line-generic);border-radius:20px;background:color-mix(in srgb,var(--g-color-base-generic) 32%,var(--g-color-base-background))}
+.metric-group{padding:22px;border:1px solid var(--g-color-line-generic);border-radius:20px}
 .metric-group-heading{display:flex;align-items:center;gap:10px;margin-bottom:18px}
-.metric-group-heading h2{margin:0;padding:0;font-size:17px;font-weight:600;letter-spacing:-.35px}
+.metric-group-heading h2{margin:0;padding:0;font-size:17px;font-weight:700;letter-spacing:.025em;text-transform:uppercase}
 .metric-subgroup+.metric-subgroup{margin-top:20px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--metric-accent) 35%,var(--g-color-line-generic))}
-.metric-subgroup-title{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--metric-ink)}
+.metric-subgroup-title{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--g-color-text-positive)}
+.dashboard-card.metric[data-card-id="total-margin-average"] strong.change-positive{color:var(--g-color-text-positive)}
+.dashboard-card.metric[data-card-id="total-margin-average"] strong.change-negative{color:var(--g-color-text-danger)}
 .group-index{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--g-color-base-background);border:1px solid var(--g-color-line-generic);color:var(--g-color-text-secondary);font-size:10px;font-weight:600;letter-spacing:.3px;font-variant-numeric:tabular-nums}
 .group-grid{gap:16px}.group-grid--1{grid-template-columns:minmax(0,1fr)}.group-grid--4{grid-template-columns:repeat(2,minmax(0,1fr))}.group-grid--2{grid-template-columns:repeat(2,minmax(0,1fr))}.group-grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .metric-group .dashboard-card{box-shadow:0 2px 8px rgba(20,45,80,.025);padding:24px;border-radius:14px}
@@ -59,7 +61,6 @@ main.auth-main{display:grid;place-items:center;width:100%;max-width:none;min-hei
 .metric-group .card-content>small{display:block;line-height:1.6}
 .metric-group--today-pnl,.metric-group--today-liq{--metric-accent:#0f8991;--metric-ink:#087a82}
 .g-root_theme_dark .metric-group--today-pnl,.g-root_theme_dark .metric-group--today-liq{--metric-accent:#45b6bb;--metric-ink:#7fd5d7}
-.metric-group--today-pnl,.metric-group--today-liq{border-color:color-mix(in srgb,var(--metric-accent) 28%,var(--g-color-line-generic));background:color-mix(in srgb,var(--metric-accent) 3%,var(--g-color-base-background))}
 .metric-group--today-pnl .group-grid--3{grid-template-columns:1.18fr 1fr 1fr}
 .metric-group .dashboard-card.primary-metric{border-color:color-mix(in srgb,var(--metric-accent) 44%,var(--g-color-line-generic));background:color-mix(in srgb,var(--metric-accent) 7%,var(--g-color-base-background));box-shadow:inset 3px 0 0 var(--metric-accent)}
 .metric-group .primary-metric .card-heading>span{color:var(--g-color-text-primary);font-weight:600}
@@ -75,7 +76,9 @@ main.auth-main{display:grid;place-items:center;width:100%;max-width:none;min-hei
 .g-root_theme_dark .metric-group--period{--metric-accent:#79a8cb;--metric-ink:#a4c5de}
 .g-root_theme_dark .metric-group--performance{--metric-accent:#a4a0c9;--metric-ink:#c1bedf}
 .g-root_theme_dark .metric-group--rates{--metric-accent:#7bb8ab;--metric-ink:#a0d3c7}
-.metric-group{border-color:color-mix(in srgb,var(--metric-accent) 28%,var(--g-color-line-generic));background:color-mix(in srgb,var(--metric-accent) 3%,var(--g-color-base-background))}
+.metric-groups{--metric-group-base:color-mix(in srgb,var(--g-color-base-background),black 4%)}
+.g-root_theme_dark .metric-groups{--metric-group-base:color-mix(in srgb,var(--g-color-base-background),black 12%)}
+.metric-group{border-color:color-mix(in srgb,var(--metric-accent) 28%,var(--g-color-line-generic));background:color-mix(in srgb,var(--metric-accent) 3%,var(--metric-group-base))}
 .metric-group .group-index{color:var(--metric-ink);border-color:color-mix(in srgb,var(--metric-accent) 24%,var(--g-color-line-generic));background:color-mix(in srgb,var(--metric-accent) 8%,var(--g-color-base-background))}
 .metric-group .dashboard-card.primary-metric{position:relative;isolation:isolate;background:linear-gradient(135deg,color-mix(in srgb,var(--metric-accent) 13%,var(--g-color-base-background)),color-mix(in srgb,var(--metric-accent) 4%,var(--g-color-base-background)));border-color:color-mix(in srgb,var(--metric-accent) 40%,var(--g-color-line-generic));box-shadow:inset 0 1px 0 rgba(255,255,255,.65),inset 3px 0 0 var(--metric-accent),0 3px 5px rgba(13,76,81,.07),0 12px 26px rgba(13,76,81,.10);}
 .g-root_theme_dark .metric-group .dashboard-card.primary-metric{box-shadow:inset 0 1px 0 rgba(255,255,255,.13),inset 3px 0 0 var(--metric-accent),0 3px 6px rgba(0,0,0,.20),0 14px 28px rgba(0,0,0,.25)}
