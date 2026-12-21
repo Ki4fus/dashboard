@@ -9,7 +9,9 @@ const renamedTitles:Record<string,Record<string,string>>={
     "Our P&L \u00b7 Latest Day (USD)": "Our P&L \u00b7 Today (USD)"
   },
   "total-average": {
-    "TOTAL \u00b7 \u0441\u0440\u0435\u0434\u043d\u0435\u0435 \u0437\u0430 \u0434\u0435\u043d\u044c, USD": "Our P&L \u00b7 Daily Average (USD)"
+    "TOTAL \u00b7 \u0441\u0440\u0435\u0434\u043d\u0435\u0435 \u0437\u0430 \u0434\u0435\u043d\u044c, USD": "P&L+FX · Daily Average (USD)",
+    "Our P&L · Daily Average (USD)": "P&L+FX · Daily Average (USD)",
+    "P&L · Daily Average (USD)": "P&L+FX · Daily Average (USD)"
   },
   "fixed-period": {
     "FIXED USD AMOUNT \u00b7 \u0437\u0430 \u043f\u0435\u0440\u0438\u043e\u0434": "Fixed Amt \u00b7 Period (USD)",
