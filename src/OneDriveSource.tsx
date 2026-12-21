@@ -1,5 +1,5 @@
 import React from 'react';
-import {Button, TextInput, DropdownMenu, Modal} from '@gravity-ui/uikit';
+import {Button, TextInput, DropdownMenu, Modal, Popup} from '@gravity-ui/uikit';
 import {auth, initialized, signIn, listItems, loadItem, restoreSource, saveSource, searchSharedFiles, itemKey, OneDriveError, type Item} from './oneDrive';
 import {createPortal} from 'react-dom';
 import {AppIcon} from './Icons';
@@ -27,6 +27,9 @@ export function OneDriveSource({onData,onBusy,toolsElement,navigation,section,on
   const [needsSignIn,setNeedsSignIn] = React.useState(false);
   const [retryItem,setRetryItem] = React.useState<Item|null>(null);
   const [checked,setChecked] = React.useState('');
+  const [detailsOpen,setDetailsOpen] = React.useState(false);
+  const [detailsAnchor,setDetailsAnchor] = React.useState<HTMLButtonElement|null>(null);
+  const detailsId = React.useId();
   const cache = React.useRef<{id:string;tag:string;data:Data}|undefined>(undefined);
   const working = React.useRef(false);
   const generation = React.useRef(0);
@@ -81,7 +84,7 @@ export function OneDriveSource({onData,onBusy,toolsElement,navigation,section,on
   },[source,account,refresh]);
   const login=async()=>{setError('');try{await signIn();}catch{setError('Could not start Microsoft sign-in. Try again.');}};
   const logout=async()=>{
-    generation.current++;cache.current=undefined;onData(null);onSessionChange(false);setSource(null);setAccount('');setItems([]);setPicker(false);setError('');
+    generation.current++;cache.current=undefined;onData(null);onSessionChange(false);setSource(null);setAccount('');setItems([]);setPicker(false);setDetailsOpen(false);setError('');
     try{await auth.logoutRedirect({account:auth.getActiveAccount() ?? undefined});}catch{setError('Could not complete Microsoft sign-out. Refresh the page.');}
   };
   return <>
@@ -92,7 +95,21 @@ export function OneDriveSource({onData,onBusy,toolsElement,navigation,section,on
   <Modal open={confirmLogout} onOpenChange={setConfirmLogout} aria-labelledby="logout-title" initialFocus={cancelLogout} contentClassName="logout-dialog"><div className="dialog-symbol"><AppIcon name="logout" size={24}/></div><h2 id="logout-title">Sign out of the dashboard?</h2><p>Your current session data will be cleared. Sign in with Microsoft again to view the dashboard.</p><div className="dialog-actions"><Button ref={cancelLogout} size="l" onClick={()=>setConfirmLogout(false)}>Stay signed in</Button><Button size="l" view="action" onClick={()=>{setConfirmLogout(false);void logout();}}>Sign out</Button></div></Modal>
   <section className={`cloud-source ${!account ? 'welcome' : ''}`} aria-label="OneDrive connection">
     {!account ? <><h2>Your dashboard from OneDrive</h2><p>Sign in with your work Microsoft 365 account and select an Excel workbook. Data is processed on this device.</p><Button size="l" view="action" disabled={!ready} onClick={()=>void login()}>Sign in with Microsoft</Button></> : <>
-      <div className="source-summary"><span className={`source-status ${busy?'checking':''}`} aria-hidden="true"/><div className="source-file"><span className="source-label">{source ? 'Excel from OneDrive' : 'Data source'}</span><b title={source?.name}>{source ? source.name : 'Select a workbook using the top-right menu'}</b></div><div className="source-account"><span className="source-label">Microsoft 365</span><span title={account}>{account}</span></div><div className="source-time"><span className="source-label">{busy?'Checking for updates…':checked ? 'Checked at '+checked : 'Checks every minute'}</span><span>{source ? 'Checks for changes every minute' : 'Excel is processed on this device'}</span></div>{source && <Button view="flat" className="icon-button" disabled={busy} onClick={()=>void refresh(source)} aria-label="Refresh" title="Refresh"><AppIcon name="refresh" size={18}/></Button>}</div>
+      <div className="source-bar">
+        <button ref={setDetailsAnchor} type="button" className="source-toggle" aria-expanded={detailsOpen} aria-controls={detailsId} onClick={()=>setDetailsOpen(open=>!open)}>
+          <AppIcon name="cloud" size={18}/>
+          <span>{source?.name ?? 'OneDrive connection'}</span>
+          <span className="source-chevron"><AppIcon name="chevronRight" size={14}/></span>
+        </button>
+        {source && <Button view="flat" className="icon-button" disabled={busy} onClick={()=>void refresh(source)} aria-label="Refresh" title="Refresh"><AppIcon name="refresh" size={18}/></Button>}
+      </div>
+      <Popup open={detailsOpen} anchorElement={detailsAnchor} onOpenChange={setDetailsOpen} placement={['bottom-start','top-start']} id={detailsId} offset={8} initialFocus={-1} disableTransition>
+        <dl className="source-details" aria-label="OneDrive details">
+          <div><dt>{source ? 'Excel from OneDrive' : 'Data source'}</dt><dd>{source?.name ?? 'Select a workbook using the top-right menu'}</dd></div>
+          <div><dt>Microsoft 365</dt><dd>{account}</dd></div>
+          <div><dt>{busy ? 'Checking for updates…' : checked ? 'Checked at '+checked : 'Update checks'}</dt><dd>{source ? 'Checks for changes every minute' : 'Excel is processed on this device'}</dd></div>
+        </dl>
+      </Popup>
       {picker && <div className="file-picker">
         <div className="picker-heading"><h2>{mode==='own'?'My OneDrive':'Shared files'}</h2><Button view="flat" className="icon-button" disabled={busy} onClick={()=>setPicker(false)} aria-label="Close file picker"><AppIcon name="close" size={18}/></Button></div>
         {mode==='own' && <div className="catalog-breadcrumbs"><button disabled={busy} onClick={()=>void browse([])}>My OneDrive</button>{trail.map((item,i)=><React.Fragment key={itemKey(item)}><span aria-hidden="true">/</span><button disabled={busy} onClick={()=>void browse(trail.slice(0,i+1))}>{item.name}</button></React.Fragment>)}{trail.length>0 && <Button disabled={busy} onClick={()=>void browse(trail.slice(0,-1))}>Back</Button>}</div>}

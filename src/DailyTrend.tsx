@@ -6,6 +6,7 @@ const number=(value:unknown)=>typeof value==='number'?value.toLocaleString('en-U
 const day=(date:string)=>date.split('-').reverse().join('/');
 const dailyChange=(value:number|null)=>value===null?'—':`${value>0?'+':''}${number(value)}%`;
 const minimumReturnPercent = 0.4;
+const marginTitle = 'Daily margin · %';
 export function DailyTrend({rows,dark}:{rows:ReturnType<typeof dailyPerformance>;dark:boolean}) {
  const labelId=useId();
  const last=rows.at(-1);
@@ -33,7 +34,7 @@ export function DailyTrend({rows,dark}:{rows:ReturnType<typeof dailyPerformance>
    }}/></div>:<div className="trend-no-data">No P&amp;L values in the selected period.</div>}
   </section>
   <section className="trend-panel trend-panel--percent" data-trend="percent" aria-labelledby={`${labelId}-percent`}>
-   <div className="trend-panel-heading"><h3 id={`${labelId}-percent`}><span className="trend-swatch" aria-hidden="true"/>P&amp;L+FX / Fixed Amt · %</h3><div className="trend-latest"><strong>{number(last?.percentage)}<span>%</span></strong><small>{last && day(last.date)}</small></div></div>
+   <div className="trend-panel-heading"><h3 id={`${labelId}-percent`}><span className="trend-swatch" aria-hidden="true"/>{marginTitle}</h3><div className="trend-latest"><strong>{number(last?.percentage)}<span>%</span></strong><small>{last && day(last.date)}</small></div></div>
    {percentages.length > 0 ? <>
     <p className="trend-reference"><span className="trend-reference-swatch" style={{color:minimumColor}} aria-hidden="true"/>Min margin · {minimumReturnPercent}%</p>
     <div className="trend-plot"><Chart data={{
@@ -48,7 +49,7 @@ export function DailyTrend({rows,dark}:{rows:ReturnType<typeof dailyPerformance>
      ],
     }],
     xAxis:{type:'category',categories},
-    series:{data:[{type:'line',name:'P&L+FX / Fixed Amt (%)',color:percentColor,nullMode:'skip',marker:{enabled:true,radius:3},tooltip:{valueFormat:{type:'custom',formatter:({value})=>number(value)+'%'}},data:rows.map((row,index)=>({x:index,y:row.percentage}))}]},
+    series:{data:[{type:'line',name:marginTitle,color:percentColor,nullMode:'skip',marker:{enabled:true,radius:3},tooltip:{valueFormat:{type:'custom',formatter:({value})=>number(value)+'%'}},data:rows.map((row,index)=>({x:index,y:row.percentage}))}]},
    }}/></div></> : <div className="trend-no-data">No ratio values: Fixed Amt is missing or zero.</div>}
   </section>
  </div>;

@@ -34,7 +34,8 @@ const renamedTitles:Record<string,Record<string,string>>={
     "\u0414\u0438\u043d\u0430\u043c\u0438\u043a\u0430 TOTAL": "Trend of our P&L \u00b7 Today (USD)"
   },
   "currencies": {
-    "\u0420\u0430\u0437\u0431\u0438\u0432\u043a\u0430 \u043f\u043e \u0432\u0430\u043b\u044e\u0442\u0430\u043c": "Currency breakdown"
+    "\u0420\u0430\u0437\u0431\u0438\u0432\u043a\u0430 \u043f\u043e \u0432\u0430\u043b\u044e\u0442\u0430\u043c": "Currency breakdown / Fixed Amt",
+    "Currency breakdown": "Currency breakdown / Fixed Amt"
   },
   "daily-table": {
     "\u0414\u0430\u043d\u043d\u044b\u0435 \u043f\u043e \u0434\u043d\u044f\u043c": "Daily data"
