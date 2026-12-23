@@ -55,7 +55,8 @@ async function readDashboard(file) {
   const operations = [];
   const liquidity = [];
   let liquidityDay = null;
-  let dates = new Set();
+  const dates = new Map();
+  let datedRows = 0;
   sheet.eachRow(row => {
     // W contains a date header for the whole block; its detail rows contain RUB amounts.
     const wCell=row.getCell('W'),wValue=scalar(wCell.value);
@@ -75,7 +76,8 @@ async function readDashboard(file) {
     const a = scalar(row.getCell('A').value);
     if (a instanceof Date && Number.isFinite(a.getTime())) {
       const date = a.toISOString().slice(0, 10);
-      dates.add(date);
+      dates.set(date, (dates.get(date) ?? 0) + 1);
+      datedRows++;
       const currency = scalar(row.getCell('L').value);
       const rate = numericCell(row.getCell('E')).value;
       const amount = numericCell(row.getCell('B')).value;
@@ -86,10 +88,13 @@ async function readDashboard(file) {
     const y = numericCell(row.getCell('Y'));
     const t = numericCell(row.getCell('T'));
     const u = numericCell(row.getCell('U'));
-    const dateIssue = dates.size !== 1 ? 'The block date is missing or ambiguous' : null;
-    points.push({date: dates.size === 1 ? [...dates][0] : null, total: y.value, fxPnl: t.value, fixedUsdAmount: u.value, row: row.number,
+    // A single conflicting row is allowed when at least two other rows agree.
+    const date = [...dates].find(([, count]) => count === datedRows || (count >= 2 && count === datedRows - 1))?.[0] ?? null;
+    const dateIssue = date === null ? 'The block date is missing or ambiguous' : null;
+    points.push({date, total: y.value, fxPnl: t.value, fixedUsdAmount: u.value, row: row.number,
       issue: dateIssue || y.issue, fxIssue: dateIssue || t.issue, fixedIssue: dateIssue || u.issue});
-    dates = new Set();
+    dates.clear();
+    datedRows = 0;
   });
   if (!points.length) throw new Error('No TOTAL rows found.');
   return {sheet: sheet.name, points, operations, liquidity};

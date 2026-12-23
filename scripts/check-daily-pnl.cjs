@@ -55,6 +55,33 @@ async function loadTs(file) {
  sheet.getCell('A6').value=new Date('2026-11-02T00:00:00Z');sheet.getCell('A7').value='TOTAL';sheet.getCell('Y7').value=10;sheet.getCell('T7').value=5;sheet.getCell('T5').value=0;await workbook.xlsx.writeFile(file);
  assert.deepEqual(dailyPnl((await desktopReader(file)).points,'2026-11-02'),{our:130.25,fx:5,combined:135.25});
  sheet.getCell('A8').value=new Date('2026-11-02T00:00:00Z');sheet.getCell('A9').value=new Date('2026-11-03T00:00:00Z');sheet.getCell('A10').value='TOTAL';sheet.getCell('Y10').value=800;sheet.getCell('T10').value=900;await workbook.xlsx.writeFile(file);assert.deepEqual(dailyPnl((await desktopReader(file)).points,'2026-11-02'),{our:130.25,fx:5,combined:135.25},'Ambiguous dates cannot contribute to today');
+ const current='2026-12-22',previous='2026-12-21',earlier='2026-12-20';
+ const cases=[
+  {dates:[current,current,previous,current],expected:current},
+  {dates:[previous,current,current],expected:current},
+  {dates:[current,previous],expected:null},
+  {dates:[current,current,current,previous,previous],expected:null},
+  {dates:[current,current,current,previous,earlier],expected:null},
+  {dates:[],expected:null},
+ ];
+ let row=11;
+ for(const {dates} of cases){
+  for(const date of dates)sheet.getCell('A'+row++).value=new Date(date+'T00:00:00Z');
+  sheet.getCell('A'+row).value='TOTAL';
+  sheet.getCell('Y'+row).value=100;
+  sheet.getCell('T'+row).value=25;
+  sheet.getCell('U'+row).value=250;
+  row++;
+ }
+ await workbook.xlsx.writeFile(file);
+ const correctedDesktop=await desktopReader(file);
+ const correctedBytes=await fs.readFile(file);
+ const correctedWeb=await webReader(correctedBytes.buffer.slice(correctedBytes.byteOffset,correctedBytes.byteOffset+correctedBytes.byteLength),'fixture.xlsx');
+ assert.deepEqual(correctedWeb.points,correctedDesktop.points);
+ assert.deepEqual(correctedWeb.points.slice(-cases.length).map(point=>point.date),cases.map(test=>test.expected));
+ assert.deepEqual(dailyPnl(correctedWeb.points,current),{our:200,fx:50,combined:250});
+ assert.equal(dailyPerformance(correctedWeb.points,current,current)[0].fixed,500);
+
  await fs.rm(dir,{recursive:true,force:true});
- console.log('Daily P&L checks passed: T parsing in desktop/web, date isolation, Y+T, formula zero, missing values, errors and multiple daily totals.');
+ console.log('Daily P&L checks passed: desktop/web parsing, one conflicting date, date isolation, Y+T, missing values, formula zero, errors and multiple daily totals.');
 })().catch(error=>{console.error(error);process.exitCode=1;});
