@@ -5,9 +5,8 @@ import type {dailyPerformance} from './dailyPnl';
 const number=(value:unknown)=>typeof value==='number'?value.toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}):'—';
 const day=(date:string)=>date.split('-').reverse().join('/');
 const dailyChange=(value:number|null)=>value===null?'—':`${value>0?'+':''}${number(value)}%`;
-const minimumReturnPercent = 0.4;
 const marginTitle = 'Daily margin · %';
-export function DailyTrend({rows,fixedLiq,dark}:{rows:ReturnType<typeof dailyPerformance>;fixedLiq:Map<string,number>;dark:boolean}) {
+export function DailyTrend({rows,fixedLiq,averageMargin,dark}:{averageMargin:number|null;rows:ReturnType<typeof dailyPerformance>;fixedLiq:Map<string,number>;dark:boolean}) {
  const labelId=useId();
  const last=rows.at(-1);
  const categories=rows.map(row=>day(row.date));
@@ -22,12 +21,12 @@ export function DailyTrend({rows,fixedLiq,dark}:{rows:ReturnType<typeof dailyPer
  ];
  const usdAxis=[{labels:{numberFormat:{precision:2,showRankDelimiter:true,lang:'en' as const,unit:'auto' as const}},plotLines:[{value:0,color:dark?'#68646e':'#9ca8af',width:1}]}];
  const percentColor=dark?'#7fd5d7':'#0f8991';
- const minimumColor = dark ? '#ff858e' : '#c63846';
+ const averageColor = dark ? '#ffca70' : '#b56708';
  const percentages = rows.flatMap(row => row.percentage === null ? [] : [row.percentage]);
- const lowestPercent = Math.min(...percentages);
- const highestPercent = Math.max(...percentages);
- // Leave space around the reference line when it falls outside the data range.
- const referencePadding = Math.max(0.02, (Math.max(highestPercent, minimumReturnPercent) - Math.min(lowestPercent, minimumReturnPercent)) * 0.05);
+ const reference = averageMargin !== null && Number.isFinite(averageMargin) ? averageMargin : null;
+ const lowestPercent = Math.min(...percentages, reference ?? Infinity);
+ const highestPercent = Math.max(...percentages, reference ?? -Infinity);
+ const referencePadding = Math.max(0.02, (highestPercent - lowestPercent) * 0.05);
  if(!dates.length)return <div className="empty"><span className="chart-icon">▥</span><h3>No numeric totals in the selected period</h3><p>Load an Excel workbook or change the date range.</p></div>;
  return <div className="daily-trend" aria-label="Daily P&L, fixed amount, fixed liquidity and margin">
   {rows.length>0 && <section className="trend-panel" data-trend="usd" aria-labelledby={`${labelId}-usd`}>
@@ -68,16 +67,16 @@ export function DailyTrend({rows,fixedLiq,dark}:{rows:ReturnType<typeof dailyPer
   {rows.length>0 && <section className="trend-panel trend-panel--percent" data-trend="percent" aria-labelledby={`${labelId}-percent`}>
    <div className="trend-panel-heading"><h3 id={`${labelId}-percent`}><span className="trend-swatch" aria-hidden="true"/>{marginTitle}</h3><div className="trend-latest"><strong>{number(last?.percentage)}<span>%</span></strong><small>{last && day(last.date)}</small></div></div>
    {percentages.length > 0 ? <>
-    <p className="trend-reference"><span className="trend-reference-swatch" style={{color:minimumColor}} aria-hidden="true"/>Min margin · {minimumReturnPercent}%</p>
+    {reference !== null && <p className="trend-reference"><span className="trend-reference-swatch" style={{color:averageColor}} aria-hidden="true"/>Avg margin · {number(reference)}%</p>}
     <div className="trend-plot"><Chart data={{
     chart:{margin:{left:4,right:12,top:12,bottom:0}},legend:{enabled:false},
     yAxis:[{
-     min: lowestPercent >= minimumReturnPercent ? minimumReturnPercent - referencePadding : undefined,
-     max: highestPercent <= minimumReturnPercent ? minimumReturnPercent + referencePadding : undefined,
+     min: lowestPercent === reference ? reference - referencePadding : undefined,
+     max: highestPercent === reference ? reference + referencePadding : undefined,
      labels:{numberFormat:{precision:2,lang:'en',unit:null,postfix:'%'}},
      plotLines:[
       {value:0,color:dark?'#68646e':'#9ca8af',width:1},
-      {value:minimumReturnPercent,color:minimumColor,width:2,dashStyle:'Dash'},
+      ...(reference === null ? [] : [{value:reference,color:averageColor,width:2,dashStyle:'Dash' as const}]),
      ],
     }],
     xAxis:{type:'category',categories},

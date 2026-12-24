@@ -120,6 +120,7 @@ const {readDashboard} = require('../electron/excel.cjs');
  await trend.screenshot({path:'/private/tmp/netting-percent-chart-light.png'});
  const expectedGroups=[['fixed-today','total-combined-today','total-latest','total-fx-today'],['total-liq-amount-today','total-liq-today'],['total-period','fixed-period','total-fx-period','total-combined-period','total-liq-period','total-liq-amount-period'],['total-average','fixed-average','total-margin-average'],['rate-today','rate-period','rate-change']];
  assert.equal(await page.locator('[data-card-id="total-change"]').count(),0);
+ assert.equal(await trend.locator('.trend-reference').textContent(),'Avg margin · 86.50%');
  assert.equal(await page.locator('[data-card-id="total-margin-average"] strong').textContent(),'86.50%');
  assert.equal(await page.locator('[data-card-id="fixed-average"] strong').textContent(),'200.00');
  assert.equal(await page.locator('[data-subgroup-id="period-deals"] .dashboard-card').count(),4);
