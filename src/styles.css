@@ -208,3 +208,10 @@ button.currency-entry:focus-visible{outline:2px solid var(--currency-color);outl
 .dashboard-card:is([data-card-id="total-chart"], [data-card-id="currencies"]) .card-heading > span {
   text-transform: uppercase;
 }
+
+.trend-panel--fixed .trend-panel-heading small{font-size:11px;color:var(--g-color-text-secondary);line-height:2}
+.fixed-legend{display:flex;flex-wrap:wrap;gap:10px 32px;margin-bottom:12px}
+.fixed-legend .trend-latest{display:grid;gap:3px;text-align:left}
+.fixed-legend .trend-latest>span{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:550}
+.fixed-legend .trend-latest strong{font-size:clamp(16px,2vw,21px);overflow-wrap:anywhere}
+@media(max-width:700px){.fixed-legend{gap:10px 16px}.fixed-legend .trend-latest strong span{font-size:11px}}
