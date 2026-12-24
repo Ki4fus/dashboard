@@ -146,6 +146,13 @@ const {readDashboard} = require('../electron/excel.cjs');
  await page.setViewportSize({width,height:900});await page.waitForFunction(()=>document.documentElement.scrollWidth<=innerWidth,{},{timeout:5000}).catch(async error=>{console.log(await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1).map(e=>({tag:e.tagName,cls:e.className,right:e.getBoundingClientRect().right})).slice(0,25)));await page.screenshot({path:'/private/tmp/netting-ui-overflow.png',fullPage:true});throw error;});
  const overflow=await page.evaluate(()=>[...document.querySelectorAll('body *')].filter(e=>e.getBoundingClientRect().right>innerWidth+1 && getComputedStyle(e).position!=='absolute').map(e=>[e.tagName,e.className,e.getBoundingClientRect().right]).slice(0,20)); if(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth))console.log('Overflow',overflow);
  assert.equal(await page.evaluate(()=>document.documentElement.scrollWidth>innerWidth),false,`No page overflow at ${width}`);
+ const badge=trend.locator('[data-qa="avg-margin-label"]');
+ await badge.waitFor();
+ assert.equal(await badge.locator('text').textContent(),'86.50%');
+ assert.ok(await badge.evaluate(el=>{
+  const rect=el.getBoundingClientRect(),panel=el.closest('.trend-plot').getBoundingClientRect();
+  return rect.right<=panel.right && rect.left>=panel.left && rect.top>=panel.top && rect.bottom<=panel.bottom;
+ }),'Average label fits inside the chart');
  const topButtons=page.locator('.header-actions button');
  const sourceToggle=page.getByRole('button',{name:'Report.xlsx',exact:true});
  const sourceDetails=page.locator('.source-details');

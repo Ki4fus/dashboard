@@ -24,6 +24,8 @@ export function DailyTrend({rows,fixedLiq,averageMargin,dark}:{averageMargin:num
  const averageColor = dark ? '#ffca70' : '#b56708';
  const percentages = rows.flatMap(row => row.percentage === null ? [] : [row.percentage]);
  const reference = averageMargin !== null && Number.isFinite(averageMargin) ? averageMargin : null;
+ const referenceLabel = reference === null ? '' : number(reference)+'%';
+ const badgeWidth = Math.ceil(referenceLabel.length * 7.5) + 14;
  const lowestPercent = Math.min(...percentages, reference ?? Infinity);
  const highestPercent = Math.max(...percentages, reference ?? -Infinity);
  const referencePadding = Math.max(0.02, (highestPercent - lowestPercent) * 0.05);
@@ -67,13 +69,21 @@ export function DailyTrend({rows,fixedLiq,averageMargin,dark}:{averageMargin:num
   {rows.length>0 && <section className="trend-panel trend-panel--percent" data-trend="percent" aria-labelledby={`${labelId}-percent`}>
    <div className="trend-panel-heading"><h3 id={`${labelId}-percent`}><span className="trend-swatch" aria-hidden="true"/>{marginTitle}</h3><div className="trend-latest"><strong>{number(last?.percentage)}<span>%</span></strong><small>{last && day(last.date)}</small></div></div>
    {percentages.length > 0 ? <>
-    {reference !== null && <p className="trend-reference"><span className="trend-reference-swatch" style={{color:averageColor}} aria-hidden="true"/>Avg margin · {number(reference)}%</p>}
+    {reference !== null && <p className="trend-reference"><span className="trend-reference-swatch" style={{color:averageColor}} aria-hidden="true"/>Avg margin · {referenceLabel}</p>}
     <div className="trend-plot"><Chart data={{
-    chart:{margin:{left:4,right:12,top:12,bottom:0}},legend:{enabled:false},
+    chart:{margin:{left:4,right:reference === null ? 12 : badgeWidth + 10,top:12,bottom:0}},legend:{enabled:false},
     yAxis:[{
      min: lowestPercent === reference ? reference - referencePadding : undefined,
      max: highestPercent === reference ? reference + referencePadding : undefined,
      labels:{numberFormat:{precision:2,lang:'en',unit:null,postfix:'%'}},
+     // Keep the value at the line endpoint, outside the daily data area.
+     plotShapes:reference === null ? [] : [{
+      value:reference,layerPlacement:'after',
+      renderer:({plotWidth})=>`<g transform="translate(${plotWidth+5},0)" data-qa="avg-margin-label" pointer-events="none">
+       <rect y="-10" width="${badgeWidth}" height="20" rx="5" fill="${averageColor}"/>
+       <text x="${badgeWidth/2}" y="4" text-anchor="middle" font-size="12" font-weight="600" fill="${dark?'#31220b':'#fff'}">${referenceLabel}</text>
+      </g>`,
+     }],
      plotLines:[
       {value:0,color:dark?'#68646e':'#9ca8af',width:1},
       ...(reference === null ? [] : [{value:reference,color:averageColor,width:2,dashStyle:'Dash' as const}]),
