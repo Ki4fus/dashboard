@@ -9,7 +9,7 @@ import {dashboardGroups} from './dashboardGroups';
 import {cardHelp} from './cardHelp';
 export type DashboardCard = {id: string; title: string; kind: 'metric' | 'panel'; content: React.ReactNode};
 const chartIds = ['total-chart','currencies'];
-const STORAGE_KEY = 'netting.dashboard.card-order.v3.daily-order';
+const STORAGE_KEY = 'netting.dashboard.card-order.v4.charts-first';
 function CardContent({card,onRename}: {card: DashboardCard;onRename?:()=>void}) {
   const children = React.Children.toArray((card.content as React.ReactElement<{children:React.ReactNode}>).props.children);
   const heading = <><span>{card.title}</span><Tooltip content={cardHelp[card.id]} openDelay={150} placement="bottom" className="card-help-tooltip"><button type="button" className="card-help" aria-label={`How it is calculated: ${card.title}`}>?</button></Tooltip>{onRename && <button type="button" className="card-rename" aria-label={`Rename: ${card.title}`} title="Edit card name" onClick={onRename}><AppIcon name="pencil" size={15}/></button>}</>;
@@ -29,7 +29,8 @@ function SortableCard({card, loading,rearrange,onRename}: {card: DashboardCard; 
   </article>;
 }
 export function DashboardGrid({cards, rearrange=false, loading = false, layoutId = 'overview',titles,onRename}: {cards: DashboardCard[]; rearrange?:boolean; loading?: boolean; layoutId?: string;titles:Record<string,string>;onRename:(id:string,title:string|null)=>void}) {
-  const storageKey = layoutId === 'overview' ? STORAGE_KEY : STORAGE_KEY + '.' + layoutId;
+  const suffix = layoutId === 'overview' ? '' : '.' + layoutId;
+  const storageKey = STORAGE_KEY + suffix;
   const [editingId,setEditingId]=React.useState<string|null>(null);
   const [draft,setDraft]=React.useState('');
   const [validation,setValidation]=React.useState('');
@@ -44,13 +45,16 @@ export function DashboardGrid({cards, rearrange=false, loading = false, layoutId
     try{
       const saved=JSON.parse(localStorage.getItem(storageKey) ?? 'null');
       if(Array.isArray(saved))return normalizeOrder(saved,ids);
-      const legacyKey='netting.dashboard.card-order.v2.grouped'+(layoutId==='overview'?'':'.'+layoutId);
+      // Reset only the two charts when importing the previous panel layout.
+      const previous=JSON.parse(localStorage.getItem('netting.dashboard.card-order.v3.daily-order'+suffix) ?? 'null');
+      if(Array.isArray(previous))return normalizeOrder([...visibleCharts,...previous],ids);
+      const legacyKey='netting.dashboard.card-order.v2.grouped'+suffix;
       let legacy=normalizeOrder(JSON.parse(localStorage.getItem(legacyKey) ?? 'null'),ids);
       for(const group of dashboardGroups.filter(group=>['today-pnl','today-liq'].includes(group.id))){
         const desired=group.cards.filter(id=>ids.includes(id));let index=0;
         legacy=legacy.map(id=>desired.includes(id)?desired[index++]:id);
       }
-      return legacy;
+      return normalizeOrder([...visibleCharts,...legacy],ids);
     }catch{return ids;}
   });
   const [active,setActive] = React.useState<string | null>(null);

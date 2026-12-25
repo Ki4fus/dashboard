@@ -19,6 +19,8 @@ export function DailyTrend({rows,fixedLiq,averageMargin,dark}:{averageMargin:num
   {label:'Fixed Amt',color:fixedColor,values:amounts},
   {label:'Fixed LIQ',color:dark?'#68d9c0':'#087e69',values:fixedLiq},
  ];
+ const latestAmounts=bars.map(({values})=>latestDate && values.get(latestDate)).filter(value=>typeof value==='number');
+ const total=latestAmounts.length ? latestAmounts.reduce((sum,value)=>sum+value,0) : null;
  const usdAxis=[{labels:{numberFormat:{precision:2,showRankDelimiter:true,lang:'en' as const,unit:'auto' as const}},plotLines:[{value:0,color:dark?'#68646e':'#9ca8af',width:1}]}];
  const percentColor=dark?'#7fd5d7':'#0f8991';
  const averageColor = dark ? '#ffca70' : '#b56708';
@@ -54,6 +56,10 @@ export function DailyTrend({rows,fixedLiq,averageMargin,dark}:{averageMargin:num
      <span><span className="trend-swatch" style={{background:color}} aria-hidden="true"/>{label}</span>
      <strong style={{color}}>{number(latestDate && values.get(latestDate))} <span>USD</span></strong>
     </div>)}
+    <div className="trend-latest fixed-total">
+     <span>Total</span>
+     <strong>{number(total)} <span>USD</span></strong>
+    </div>
    </div>
    {fixedLiq.size || rows.some(row=>row.fixed!==null) ? <div className="trend-plot"><Chart data={{
     chart:{margin:{left:4,right:12,top:12,bottom:0}},legend:{enabled:false},

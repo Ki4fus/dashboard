@@ -216,3 +216,10 @@ button.currency-entry:focus-visible{outline:2px solid var(--currency-color);outl
 .fixed-legend .trend-latest>span{display:flex;align-items:center;gap:7px;font-size:13px;font-weight:550}
 .fixed-legend .trend-latest strong{font-size:clamp(16px,2vw,21px);overflow-wrap:anywhere}
 @media(max-width:700px){.fixed-legend{gap:10px 16px}.fixed-legend .trend-latest strong span{font-size:11px}}
+
+.fixed-legend .fixed-total{margin-inline-start:auto;text-align:right}
+.fixed-legend .fixed-total>span{justify-content:flex-end;font-weight:650}
+.fixed-legend .fixed-total strong{color:var(--g-color-text-primary);font-weight:700}
+@media(max-width:700px){
+ .fixed-legend .fixed-total{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--g-color-line-generic);padding-top:9px}
+}
