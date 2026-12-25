@@ -8,6 +8,7 @@ import {MAX_CARD_TITLE_LENGTH} from './useCardTitles';
 import {dashboardGroups} from './dashboardGroups';
 import {cardHelp} from './cardHelp';
 export type DashboardCard = {id: string; title: string; kind: 'metric' | 'panel'; content: React.ReactNode};
+const chartIds = ['total-chart','currencies'];
 const STORAGE_KEY = 'netting.dashboard.card-order.v3.daily-order';
 function CardContent({card,onRename}: {card: DashboardCard;onRename?:()=>void}) {
   const children = React.Children.toArray((card.content as React.ReactElement<{children:React.ReactNode}>).props.children);
@@ -34,9 +35,11 @@ export function DashboardGrid({cards, rearrange=false, loading = false, layoutId
   const [validation,setValidation]=React.useState('');
   const titleInput=React.useRef<HTMLInputElement>(null);
   const editingCard=cards.find(card=>card.id===editingId);
-  const groupForId=(id:string)=>dashboardGroups.flatMap(group=>group.subgroups ?? [group]).find(group=>group.cards.includes(id))?.id ?? 'details';
+  const groupForId=(id:string)=>dashboardGroups.flatMap(group=>group.subgroups ?? [group]).find(group=>group.cards.includes(id))?.id ?? (chartIds.includes(id) ? 'charts' : 'details');
   const groupedIds=dashboardGroups.flatMap(group=>group.cards).filter(id=>cards.some(card=>card.id===id));
-  const ids = [...groupedIds,...cards.filter(card=>!groupedIds.includes(card.id)).map(card=>card.id)];
+  const visibleCharts=chartIds.filter(id=>cards.some(card=>card.id===id));
+  const details=cards.filter(card=>!groupedIds.includes(card.id) && !chartIds.includes(card.id));
+  const ids = [...visibleCharts,...groupedIds,...details.map(card=>card.id)];
   const [order,setOrder] = React.useState<string[]>(()=>{
     try{
       const saved=JSON.parse(localStorage.getItem(storageKey) ?? 'null');
@@ -73,8 +76,9 @@ export function DashboardGrid({cards, rearrange=false, loading = false, layoutId
       cards:normalizedOrder.filter(id=>section.cards.includes(id)),
     })).filter(section=>section.cards.length>0),
   })).filter(group=>group.sections.length>0);
-  const panelIds=normalizedOrder.filter(id=>!groupedIds.includes(id));
-  const visibleOrder=[...visibleGroups.flatMap(group=>group.sections.flatMap(section=>section.cards)),...panelIds];
+  const charts=normalizedOrder.filter(id=>chartIds.includes(id));
+  const panelIds=normalizedOrder.filter(id=>!groupedIds.includes(id) && !chartIds.includes(id));
+  const visibleOrder=[...charts,...visibleGroups.flatMap(group=>group.sections.flatMap(section=>section.cards)),...panelIds];
   const collisions:CollisionDetection=args=>closestCenter({...args,droppableContainers:args.droppableContainers.filter(container=>groupForId(String(container.id))===groupForId(String(args.active.id)))});
   const lookup = new Map(cards.map(card=>[card.id,{...card,title:titles[card.id]??card.title}]));
   const activeCard = active ? lookup.get(active) : undefined;
@@ -89,10 +93,20 @@ export function DashboardGrid({cards, rearrange=false, loading = false, layoutId
   function end() {const next=normalizeOrder(orderRef.current,ids);setOrder(next);setActive(null);try{localStorage.setItem(storageKey,JSON.stringify(next));}catch{/* Layout remains usable when storage is unavailable. */}}
   function cancel() {orderRef.current=initial.current;setOrder(initial.current);setActive(null);}
 
+  function renderPanels(items:string[],className:string,label:string) {
+    if(!items.length)return null;
+    return <SortableContext items={items} strategy={rectSortingStrategy}>
+      <section className={`dashboard-grid ${className}`} aria-label={label}>
+        {items.map(id=><SortableCard key={id} card={lookup.get(id)!} loading={loading} rearrange={rearrange} onRename={()=>edit(lookup.get(id)!)}/>)}
+      </section>
+    </SortableContext>;
+  }
+
   function edit(card:DashboardCard){setDraft(titles[card.id]??card.title);setValidation('');setEditingId(card.id);}
   function close(){setEditingId(null);setValidation('');}
   function save(event:React.FormEvent){event.preventDefault();const title=draft.trim();if(!title){setValidation('Enter a card name.');return;}if(title.length>MAX_CARD_TITLE_LENGTH){setValidation(`Use no more than ${MAX_CARD_TITLE_LENGTH} characters.`);return;}if(editingCard){onRename(editingCard.id,title===editingCard.title?null:title);close();}}
   return <><Modal open={Boolean(editingCard)} onOpenChange={open=>{if(!open)close();}} aria-labelledby="rename-card-title" contentClassName="rename-dialog" initialFocus={titleInput}><form onSubmit={save}><h2 id="rename-card-title">Card name</h2><TextInput size="l" label="Name" value={draft} controlRef={titleInput} controlProps={{'aria-label':'Card name',maxLength:MAX_CARD_TITLE_LENGTH}} onUpdate={value=>{setDraft(value);setValidation('');}} validationState={validation?'invalid':undefined} errorMessage={validation}/><p className="rename-caption">This name is saved on this device and used in every view.</p><div className="rename-reset"><Button type="button" view="flat" onClick={()=>{if(editingCard){onRename(editingCard.id,null);close();}}}>Restore default name</Button></div><div className="dialog-actions"><Button type="button" size="l" onClick={close}>Cancel</Button><Button size="l" view="action" type="submit">Save</Button></div></form></Modal>{rearrange && <div className="layout-hint" role="status">Arrange cards: drag a card within its group, or focus it and press Space, arrow keys, Space. Your layout is saved automatically. Select Arrange cards again to finish.</div>}<DndContext sensors={sensors} collisionDetection={collisions} onDragStart={start} onDragOver={over} onDragEnd={end} onDragCancel={cancel}>
+    {renderPanels(charts, "dashboard-charts", "Charts")}
     <div className="metric-groups">{visibleGroups.map((group,index)=><section className={`metric-group metric-group--${group.id}`} data-group-id={group.id} aria-labelledby={`group-${group.id}`} key={group.id}>
       <div className="metric-group-heading"><span className="group-index" aria-hidden="true">{String(index+1).padStart(2,'0')}</span><h2 id={`group-${group.id}`}>{group.title}</h2></div>
       {group.sections.map(section=><div key={section.id} className={group.sections.length>1?'metric-subgroup':undefined} data-subgroup-id={group.subgroups?section.id:undefined}>
@@ -104,7 +118,7 @@ export function DashboardGrid({cards, rearrange=false, loading = false, layoutId
         </SortableContext>
       </div>)}
     </section>)}</div>
-    {panelIds.length>0 && <SortableContext items={panelIds} strategy={rectSortingStrategy}><section className="dashboard-grid dashboard-details" aria-label="Charts and details">{panelIds.map(id=><SortableCard key={id} card={lookup.get(id)!} loading={loading} rearrange={rearrange} onRename={()=>edit(lookup.get(id)!)}/>)}</section></SortableContext>}
+    {renderPanels(panelIds, "dashboard-details", "Details")}
     <DragOverlay>{activeCard ? <article className={`dashboard-card ${activeCard.kind} drag-preview`} style={{width}}><CardContent card={activeCard}/></article> : null}</DragOverlay>
   </DndContext></>;
 }
