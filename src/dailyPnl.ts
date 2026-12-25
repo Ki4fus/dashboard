@@ -45,8 +45,8 @@ export function dailyPerformance(points:Point[],from:string,to:string) {
   });
   return totals.map((day, index) => {
     const previous = totals[index - 1];
-    const pnlChange = day.our !== null && previous?.our != null && previous.our !== 0
-      ? (day.our - previous.our) / Math.abs(previous.our) * 100
+    const pnlChange = previous && previous.combined !== 0
+      ? (day.combined - previous.combined) / Math.abs(previous.combined) * 100
       : null;
     return {...day, pnlChange: pnlChange !== null && Number.isFinite(pnlChange) ? pnlChange : null};
   });

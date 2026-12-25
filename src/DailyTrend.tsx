@@ -6,7 +6,35 @@ const number=(value:unknown)=>typeof value==='number'?value.toLocaleString('en-U
 const day=(date:string)=>date.split('-').reverse().join('/');
 const dailyChange=(value:number|null)=>value===null?'—':`${value>0?'+':''}${number(value)}%`;
 const marginTitle = 'Daily margin · %';
-export function DailyTrend({rows,fixedLiq,averageMargin,dark}:{averageMargin:number|null;rows:ReturnType<typeof dailyPerformance>;fixedLiq:Map<string,number>;dark:boolean}) {
+function averageLine(values:number[],average:number|null,suffix:string,qa:string,dark:boolean) {
+ const value=average!==null && Number.isFinite(average) ? average : null;
+ const color=dark?'#ffca70':'#b56708';
+ const label=value===null?'':number(value)+suffix;
+ const width=Math.ceil(label.length*7.5)+14;
+ const low=Math.min(...values,value ?? Infinity);
+ const high=Math.max(...values,value ?? -Infinity);
+ const padding=Math.max(0.02,(high-low)*0.05);
+ return {
+  label,color,right:value===null?12:width+10,
+  axis:{
+   min:low===value?value-padding:undefined,
+   max:high===value?value+padding:undefined,
+   plotShapes:value===null?[]:[{
+    value,layerPlacement:'after' as const,
+    renderer:({plotWidth}:{plotWidth:number})=>`<g transform="translate(${plotWidth+5},0)" data-qa="${qa}" pointer-events="none">
+     <rect y="-10" width="${width}" height="20" rx="5" fill="${color}"/>
+     <text x="${width/2}" y="4" text-anchor="middle" font-size="12" font-weight="600" fill="${dark?'#31220b':'#fff'}">${label}</text>
+    </g>`,
+   }],
+   plotLines:[
+    {value:0,color:dark?'#68646e':'#9ca8af',width:1},
+    ...(value===null?[]:[{value,color,width:2,dashStyle:'Dash' as const}]),
+   ],
+  },
+ };
+}
+
+export function DailyTrend({rows,fixedLiq,averageMargin,combinedDailyAverage,dark}:{combinedDailyAverage:number|null;averageMargin:number|null;rows:ReturnType<typeof dailyPerformance>;fixedLiq:Map<string,number>;dark:boolean}) {
  const labelId=useId();
  const last=rows.at(-1);
  const categories=rows.map(row=>day(row.date));
@@ -23,28 +51,24 @@ export function DailyTrend({rows,fixedLiq,averageMargin,dark}:{averageMargin:num
  const total=latestAmounts.length ? latestAmounts.reduce((sum,value)=>sum+value,0) : null;
  const usdAxis=[{labels:{numberFormat:{precision:2,showRankDelimiter:true,lang:'en' as const,unit:'auto' as const}},plotLines:[{value:0,color:dark?'#68646e':'#9ca8af',width:1}]}];
  const percentColor=dark?'#7fd5d7':'#0f8991';
- const averageColor = dark ? '#ffca70' : '#b56708';
  const percentages = rows.flatMap(row => row.percentage === null ? [] : [row.percentage]);
- const reference = averageMargin !== null && Number.isFinite(averageMargin) ? averageMargin : null;
- const referenceLabel = reference === null ? '' : number(reference)+'%';
- const badgeWidth = Math.ceil(referenceLabel.length * 7.5) + 14;
- const lowestPercent = Math.min(...percentages, reference ?? Infinity);
- const highestPercent = Math.max(...percentages, reference ?? -Infinity);
- const referencePadding = Math.max(0.02, (highestPercent - lowestPercent) * 0.05);
+ const marginLine=averageLine(percentages,averageMargin,'%','avg-margin-label',dark);
+ const pnlLine=averageLine(rows.map(row=>row.combined),combinedDailyAverage,'','avg-pnl-label',dark);
  if(!dates.length)return <div className="empty"><span className="chart-icon">▥</span><h3>No numeric totals in the selected period</h3><p>Load an Excel workbook or change the date range.</p></div>;
- return <div className="daily-trend" aria-label="Daily P&L, fixed amount, fixed liquidity and margin">
+ return <div className="daily-trend" aria-label="Daily P&L+FX, fixed amount, fixed liquidity and margin">
   {rows.length>0 && <section className="trend-panel" data-trend="usd" aria-labelledby={`${labelId}-usd`}>
-   <div className="trend-panel-heading"><h3 id={`${labelId}-usd`}><span className="trend-swatch" aria-hidden="true"/>P&amp;L · USD</h3><div className="trend-latest"><strong>{number(last?.our)} <span>USD</span></strong><small>{last && day(last.date)}{last?.pnlChange != null && ` · ${dailyChange(last.pnlChange)} vs previous day`}</small></div></div>
-   {rows.some(row=>row.our!==null)?<div className="trend-plot"><Chart data={{
-    chart:{margin:{left:4,right:12,top:12,bottom:0}},legend:{enabled:false},
-    yAxis:usdAxis,
+   <div className="trend-panel-heading"><h3 id={`${labelId}-usd`}><span className="trend-swatch" aria-hidden="true"/>P&amp;L+FX · USD</h3><div className="trend-latest"><strong>{number(last?.combined)} <span>USD</span></strong><small>{last && day(last.date)}{last?.pnlChange != null && ` · ${dailyChange(last.pnlChange)} vs previous day`}</small></div></div>
+   {pnlLine.label && <p className="trend-reference"><span className="trend-reference-swatch" style={{color:pnlLine.color}} aria-hidden="true"/>P&amp;L+FX · Daily Average (USD) · {pnlLine.label}</p>}
+   <div className="trend-plot"><Chart data={{
+    chart:{margin:{left:4,right:pnlLine.right,top:12,bottom:0}},legend:{enabled:false},
+    yAxis:[{...usdAxis[0],...pnlLine.axis}],
     xAxis:{type:'category',categories},
     tooltip:{rows:[
      {cells:[{id:'name',source:'series.name'},{id:'value',source:'data.y',align:'end'}]},
      {cells:[{id:'name',source:()=> 'Change vs previous day'},{id:'change',source:'data.custom.change',align:'end'}]},
     ]},
-    series:{data:[{type:'line',name:'P&L (USD)',color:'#3585f5',nullMode:'skip',marker:{enabled:true,radius:3},tooltip:{valueFormat:{type:'custom',formatter:({value})=>number(value)+' USD'}},data:rows.map((row,index)=>({x:index,y:row.our,custom:{change:dailyChange(row.pnlChange)}}))}]},
-   }}/></div>:<div className="trend-no-data">No P&amp;L values in the selected period.</div>}
+    series:{data:[{type:'line',name:'P&L+FX (USD)',color:'#3585f5',nullMode:'skip',marker:{enabled:true,radius:3},tooltip:{valueFormat:{type:'custom',formatter:({value})=>number(value)+' USD'}},data:rows.map((row,index)=>({x:index,y:row.combined,custom:{change:dailyChange(row.pnlChange)}}))}]},
+   }}/></div>
   </section>}
   <section className="trend-panel trend-panel--fixed" data-trend="fixed" aria-labelledby={`${labelId}-fixed`}>
    <div className="trend-panel-heading">
@@ -75,25 +99,12 @@ export function DailyTrend({rows,fixedLiq,averageMargin,dark}:{averageMargin:num
   {rows.length>0 && <section className="trend-panel trend-panel--percent" data-trend="percent" aria-labelledby={`${labelId}-percent`}>
    <div className="trend-panel-heading"><h3 id={`${labelId}-percent`}><span className="trend-swatch" aria-hidden="true"/>{marginTitle}</h3><div className="trend-latest"><strong>{number(last?.percentage)}<span>%</span></strong><small>{last && day(last.date)}</small></div></div>
    {percentages.length > 0 ? <>
-    {reference !== null && <p className="trend-reference"><span className="trend-reference-swatch" style={{color:averageColor}} aria-hidden="true"/>Avg margin · {referenceLabel}</p>}
+    {marginLine.label && <p className="trend-reference"><span className="trend-reference-swatch" style={{color:marginLine.color}} aria-hidden="true"/>Avg margin · {marginLine.label}</p>}
     <div className="trend-plot"><Chart data={{
-    chart:{margin:{left:4,right:reference === null ? 12 : badgeWidth + 10,top:12,bottom:0}},legend:{enabled:false},
+    chart:{margin:{left:4,right:marginLine.right,top:12,bottom:0}},legend:{enabled:false},
     yAxis:[{
-     min: lowestPercent === reference ? reference - referencePadding : undefined,
-     max: highestPercent === reference ? reference + referencePadding : undefined,
+     ...marginLine.axis,
      labels:{numberFormat:{precision:2,lang:'en',unit:null,postfix:'%'}},
-     // Keep the value at the line endpoint, outside the daily data area.
-     plotShapes:reference === null ? [] : [{
-      value:reference,layerPlacement:'after',
-      renderer:({plotWidth})=>`<g transform="translate(${plotWidth+5},0)" data-qa="avg-margin-label" pointer-events="none">
-       <rect y="-10" width="${badgeWidth}" height="20" rx="5" fill="${averageColor}"/>
-       <text x="${badgeWidth/2}" y="4" text-anchor="middle" font-size="12" font-weight="600" fill="${dark?'#31220b':'#fff'}">${referenceLabel}</text>
-      </g>`,
-     }],
-     plotLines:[
-      {value:0,color:dark?'#68646e':'#9ca8af',width:1},
-      ...(reference === null ? [] : [{value:reference,color:averageColor,width:2,dashStyle:'Dash' as const}]),
-     ],
     }],
     xAxis:{type:'category',categories},
     series:{data:[{type:'line',name:marginTitle,color:percentColor,nullMode:'skip',marker:{enabled:true,radius:3},tooltip:{valueFormat:{type:'custom',formatter:({value})=>number(value)+'%'}},data:rows.map((row,index)=>({x:index,y:row.percentage}))}]},

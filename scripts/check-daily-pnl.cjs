@@ -29,8 +29,9 @@ async function loadTs(file) {
  assert.deepEqual(dailyPerformance(performanceRows,'2026-11-01','2026-11-05').map(row=>[row.date,row.percentage]),[['2026-11-01',15],['2026-11-02',50],['2026-11-03',null],['2026-11-04',25],['2026-11-05',null]],'One ratio per date, summed daily components, missing component as zero, zero denominator gap and excluded ambiguous dates');
  const dailyChanges=dailyPerformance(performanceRows,'2026-11-01','2026-11-05');
  assert.equal(dailyChanges[0].pnlChange,null);
- assert.equal(dailyChanges[1].pnlChange,550,'Compare totals from distinct dates, including multiple TOTAL rows on one day');
- assert.equal(dailyChanges[4].pnlChange,null,'An unavailable preceding day cannot be the baseline');
+ assert.deepEqual(dailyChanges.map(row=>row.combined),[15,165,10,25,15]);
+ assert.equal(dailyChanges[1].pnlChange,1000,'Compare totals from distinct dates, including multiple TOTAL rows on one day');
+ assert.equal(dailyChanges[4].pnlChange,-40,'A day with FX alone can be the baseline');
  assert.equal(dailyPerformance(performanceRows,'2026-11-02','2026-11-02').length,1,'Date filter is inclusive');
  assert.equal(dailyPerformance([{...point('2026-11-01',-10,0),fixedUsdAmount:100,fixedIssue:null}],'','')[0].percentage,-10,'Negative daily return is preserved');
  const {readDashboard:webReader}=await loadTs('src/excel.ts');
