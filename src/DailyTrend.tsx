@@ -68,7 +68,7 @@ export function DailyTrend({rows,fixedLiq,averageMargin,combinedDailyAverage,fix
  return <div className="daily-trend" aria-label="Daily P&L+FX, fixed amount, fixed liquidity and margin">
   {rows.length>0 && <section className="trend-panel" data-trend="usd" aria-labelledby={`${labelId}-usd`}>
    <div className="trend-panel-heading"><h3 id={`${labelId}-usd`}><span className="trend-swatch" aria-hidden="true"/>P&amp;L+FX · USD</h3><div className="trend-latest"><strong>{number(last?.combined)} <span>USD</span></strong><small>{last && day(last.date)}{last?.pnlChange != null && ` · ${dailyChange(last.pnlChange)} vs previous day`}</small></div></div>
-   {pnlLine.label && <p className="trend-reference"><span className="trend-reference-swatch" style={{color:pnlLine.color}} aria-hidden="true"/>P&amp;L+FX · Daily Average (USD) · {pnlLine.label}</p>}
+   {pnlLine.label && <p className="trend-reference"><span className="trend-reference-swatch" style={{color:pnlLine.color}} aria-hidden="true"/>P&amp;L+FX · Daily Avg (USD) · {pnlLine.label}</p>}
    <div className="trend-plot"><Chart data={{
     chart:{margin:{left:4,right:pnlLine.right,top:12,bottom:0}},legend:{enabled:false},
     yAxis:[{...usdAxis[0],...pnlLine.axis}],

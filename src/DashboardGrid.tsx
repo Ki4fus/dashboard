@@ -10,10 +10,18 @@ import {cardHelp} from './cardHelp';
 export type DashboardCard = {id: string; title: string; kind: 'metric' | 'panel'; content: React.ReactNode};
 const chartIds = ['total-chart','currencies'];
 const STORAGE_KEY = 'netting.dashboard.card-order.v4.charts-first';
+const collapsibleMetrics = new Set(['total-latest','total-fx-today','total-period','total-fx-period']);
 function CardContent({card,onRename}: {card: DashboardCard;onRename?:()=>void}) {
   const children = React.Children.toArray((card.content as React.ReactElement<{children:React.ReactNode}>).props.children);
-  const heading = <><span>{card.title}</span><Tooltip content={cardHelp[card.id]} openDelay={150} placement="bottom" className="card-help-tooltip"><button type="button" className="card-help" aria-label={`How it is calculated: ${card.title}`}>?</button></Tooltip>{onRename && <button type="button" className="card-rename" aria-label={`Rename: ${card.title}`} title="Edit card name" onClick={onRename}><AppIcon name="pencil" size={15}/></button>}</>;
-  return <>{card.kind==='panel' ? <h2 className="card-heading" aria-label={card.title}>{heading}</h2> : <div className="card-heading">{heading}</div>}{children.slice(1)}</>;
+  const [expanded,setExpanded]=React.useState(false);
+  const bodyId=React.useId();
+  const collapsible=collapsibleMetrics.has(card.id);
+  const title=collapsible ? <button type="button" className="metric-toggle" aria-expanded={expanded} aria-controls={bodyId} onClick={()=>setExpanded(open=>!open)}>
+    <span>{card.title}</span>
+    <svg aria-hidden="true" width="16" height="16" viewBox="0 0 16 16" fill="none"><path d="m4 6 4 4 4-4" stroke="currentColor" strokeWidth="1.6" strokeLinecap="round" strokeLinejoin="round"/></svg>
+  </button> : <span>{card.title}</span>;
+  const heading = <>{title}<Tooltip content={cardHelp[card.id]} openDelay={150} placement="bottom" className="card-help-tooltip"><button type="button" className="card-help" aria-label={`How it is calculated: ${card.title}`}>?</button></Tooltip>{onRename && <button type="button" className="card-rename" aria-label={`Rename: ${card.title}`} title="Edit card name" onClick={onRename}><AppIcon name="pencil" size={15}/></button>}</>;
+  return <>{card.kind==='panel' ? <h2 className="card-heading" aria-label={card.title}>{heading}</h2> : <div className="card-heading">{heading}</div>}{collapsible ? <section id={bodyId} className="metric-body" hidden={!expanded}>{children.slice(1)}</section> : children.slice(1)}</>;
 }
 export function normalizeOrder(saved: unknown, ids: string[]) {
   const existing = Array.isArray(saved) ? saved.filter((id): id is string => typeof id === 'string' && ids.includes(id)) : [];

@@ -134,7 +134,7 @@ const {readDashboard} = require('../electron/excel.cjs');
  const usdTrend=trend.locator('[data-trend="usd"]');
  await usdTrend.getByRole('heading',{name:'P&L+FX · USD',exact:true}).waitFor();
  assert.equal(await usdTrend.locator('.trend-latest strong').textContent(),'173.00 USD');
- assert.equal(await usdTrend.locator('.trend-reference').textContent(),'P&L+FX · Daily Average (USD) · 173.00');
+ assert.equal(await usdTrend.locator('.trend-reference').textContent(),'P&L+FX · Daily Avg (USD) · 173.00');
  await usdTrend.locator('[data-qa="avg-pnl-label"] text').waitFor();
  assert.equal(await usdTrend.locator('[data-qa="avg-pnl-label"] text').textContent(),await page.locator('[data-card-id="total-average"] strong').textContent());
  const axisDates=await trend.locator('.trend-panel').evaluateAll(panels=>panels.map(panel=>[...panel.querySelectorAll('svg text')].map(e=>e.textContent).filter(text=>/\d{2}\/\d{2}\/\d{4}/.test(text))));assert.deepEqual(axisDates[0],axisDates[2]);
@@ -217,6 +217,17 @@ const {readDashboard} = require('../electron/excel.cjs');
   assert.ok(await button.evaluate(e=>{const text=e.querySelector('.g-button__text');if(!text)return true;const a=e.getBoundingClientRect(),b=text.getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)<1&&Math.abs(a.y+a.height/2-b.y-b.height/2)<1;}),'Button text wrapper centered');
  }
  const columns=await page.locator('[data-group-id="rates"] .group-grid').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length);assert.equal(columns,width===390?1:width===768?2:3);assert.deepEqual(await groupCards(),expectedGroups);
+ assert.equal(await page.locator('[data-group-id="performance"] h2').innerText(),'DAILY AVG');
+ for(const id of ['total-latest','total-fx-today','total-period','total-fx-period']){
+  const card=page.locator('[data-card-id="'+id+'"]');
+  const toggle=card.locator('.metric-toggle');
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+  assert.equal(await card.locator('strong').isVisible(),false);
+  if(width===390)await toggle.tap();else await toggle.click();
+  assert.ok(await card.locator('strong').isVisible() && await card.locator('small').isVisible());
+  await toggle.press('Enter');
+  assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ }
  const periodColumns=await page.locator('[data-group-id="period"] .group-grid').evaluateAll(grids=>grids.map(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length));assert.deepEqual(periodColumns,width===390?[1,1]:[2,2]);
  if(width===390){await page.getByRole('button',{name:/^Rename:/}).first().tap();await page.getByRole('dialog',{name:'Card name',exact:true}).waitFor();await page.getByRole('button',{name:'Cancel',exact:true}).tap();await page.getByRole('dialog',{name:'Card name',exact:true}).waitFor({state:'hidden'});await calendar.tap();await page.getByRole('dialog',{name:'Calendar: From'}).waitFor();await calendar.tap();await page.getByRole('dialog',{name:'Calendar: From'}).waitFor({state:'hidden'});await calendar.tap();await page.getByRole('heading',{name:'Netting Dashboard',exact:true}).tap();await page.getByRole('dialog',{name:'Calendar: From'}).waitFor({state:'hidden'});}
  await page.screenshot({path:`/private/tmp/netting-web-${width}.png`,fullPage:true});
@@ -237,7 +248,7 @@ const {readDashboard} = require('../electron/excel.cjs');
  assert.equal(await page.locator('input[type="password"]').count(),0);
  await menuAction('Overview');
  assert.equal(await page.getByRole('button',{name:/^Rename:/}).count(),25,'Every card can be renamed');
- const metricTitle='P&L · Period (USD)',customMetric='Period profit';
+ const metricTitle='P&L · Per. (USD)',customMetric='Period profit';
  const chartTitle='Daily performance',customChart='Daily results';
  await page.getByRole('button',{name:`Rename: ${metricTitle}`,exact:true}).click();
  const renameDialog=page.getByRole('dialog',{name:'Card name',exact:true});await renameDialog.waitFor();

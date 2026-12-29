@@ -226,3 +226,12 @@ button.currency-entry:focus-visible{outline:2px solid var(--currency-color);outl
 
 .fixed-averages{display:flex;gap:4px 22px;flex-wrap:wrap;margin-bottom:8px}
 @media(min-width:701px) and (max-width:1100px){.metric-group--performance .group-grid--3 .dashboard-card:last-child{grid-column:1/-1}}
+.metric-toggle{display:flex;align-items:center;justify-content:space-between;gap:6px;min-width:0;flex:1 1 90px;min-height:34px;padding:0;border:0;background:transparent;font:inherit;color:inherit;cursor:pointer;text-align:left;border-radius:6px}
+.metric-toggle span{overflow-wrap:anywhere}
+.metric-toggle svg{flex-shrink:0;color:var(--g-color-text-secondary)}
+.metric-toggle:hover svg,.metric-toggle[aria-expanded=true] svg{color:var(--g-color-text-primary)}
+.metric-toggle[aria-expanded=true] svg{transform:rotate(180deg)}
+.metric-toggle:focus-visible{outline:2px solid var(--g-color-line-focus);outline-offset:2px}
+.metric-group .dashboard-card.metric:has(.metric-toggle[aria-expanded=false]){align-self:start;min-height:0}
+.metric-body small{display:block;line-height:1.6}
+@media(max-width:700px){.metric-toggle{min-height:42px}}

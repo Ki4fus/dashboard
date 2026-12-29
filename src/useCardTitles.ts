@@ -46,7 +46,7 @@ const renamedTitles:Record<string,Record<string,string>>={
 };
 for (const aliases of Object.values(renamedTitles)) {
  for (const [oldTitle, title] of Object.entries(aliases)) {
-  const updated = title.replace(/\bOur\s+/g, '').replace(/\bour\s+/g, '');
+  const updated = title.replace('Daily Average','Daily Avg').replace('· Period','· Per.').replace(/\bOur\s+/g, '').replace(/\bour\s+/g, '');
   aliases[oldTitle] = updated;
   if (updated !== title) aliases[title] = updated;
  }
