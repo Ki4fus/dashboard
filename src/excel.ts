@@ -55,6 +55,8 @@ export async function readDashboard(buffer: ArrayBuffer, name: string): Promise<
   const points: Data['points'] = [];
   const operations: Data['operations'] = [];
   const liquidity: NonNullable<Data['liquidity']> = [];
+  // Keep dated blocks without AB details for the daily averages only.
+  const emptyLiquidityDays = new Set<string>();
   let liquidityDay: string | null = null;
   const dates = new Map<string, number>();
   let datedRows = 0;
@@ -64,6 +66,7 @@ export async function readDashboard(buffer: ArrayBuffer, name: string): Promise<
     const dateFormat=(wCell.numFmt ?? '').replace(/"[^"]*"|\[[^\]]*\]/g,'');
     const dateHeader=wValue instanceof Date || (typeof wValue==='string' && /^(?:\d{4}-\d{2}-\d{2}|\d{1,2}[./-]\d{1,2}[./-]\d{4})(?:T.*)?$/.test(wValue.trim())) || (typeof wValue==='number' && /[dy]/i.test(dateFormat));
     if(dateHeader)liquidityDay=liquidityDate(wValue,Boolean(book.properties.date1904));
+    if(dateHeader && row.number>=6450 && liquidityDay)emptyLiquidityDays.add(liquidityDay);
     if(row.number>=6450 && liquidityDay){
       const cell=row.getCell('AB'),raw=scalar(cell.value);
       const header=typeof raw==='string' && /^(?:PNL|P&L)\s*[-·]?\s*(?:USD|RUB)$/i.test(raw.trim());
@@ -71,7 +74,8 @@ export async function readDashboard(buffer: ArrayBuffer, name: string): Promise<
       if(!blank && !header && (!cell.isMerged || cell.master.address===cell.address)){
         const amount=liquidityAmount(cell);
         const fxAmount=dateHeader?{value:null,issue:'W contains a date header'}:liquidityAmount(wCell,'W');
-        liquidity.push({date:liquidityDay,value:amount.value,issue:amount.issue,row:row.number,fxAmount:fxAmount.value,fxAmountIssue:fxAmount.issue});
+        const fxAmountBlank=!dateHeader && wValue==null && wCell.type!==ExcelJS.ValueType.Formula;
+        liquidity.push({date:liquidityDay,value:amount.value,issue:amount.issue,row:row.number,fxAmount:fxAmount.value,fxAmountIssue:fxAmount.issue,fxAmountBlank});
       }
     }
     const a = scalar(row.getCell('A').value);
@@ -98,6 +102,7 @@ export async function readDashboard(buffer: ArrayBuffer, name: string): Promise<
     datedRows = 0;
   });
   if (!points.length) throw new Error('No TOTAL rows found.');
-  return {sheet: sheet.name, points, operations, liquidity, name, updated: new Date().toISOString()};
+  for(const row of liquidity)emptyLiquidityDays.delete(row.date);
+  return {sheet: sheet.name, points, operations, emptyLiquidityDays:[...emptyLiquidityDays], liquidity, name, updated: new Date().toISOString()};
 }
 
