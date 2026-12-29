@@ -204,12 +204,6 @@ const {readDashboard} = require('../electron/excel.cjs');
  assert.equal(await currency.count(),1);
  assert.equal(await page.locator('[data-card-id="total-liq-amount-period"]').count(),1);
  assert.equal(await trend.count(),0);
- await page.route('https://widgets.tradingview-widget.com/**',route=>route.fulfill({headers:{"Access-Control-Allow-Origin":"*"},contentType:'application/javascript',body:`
-  customElements.define('tv-market-overview',class extends HTMLElement{
-    connectedCallback(){this.textContent=JSON.parse(this.getAttribute('symbol-sectors')).map(group=>group.sectionName).join(' · ');}
-  });
- `}));
- await page.route('https://www.widgets.investing.com/**',route=>route.fulfill({contentType:'text/html',body:'<p>Quotes</p>'}));
  const quoteRequests=[];
  await page.route('https://portal-east-prod.ntprog.com/rates/quotes/**',async route=>{
   const request=route.request();
@@ -220,26 +214,8 @@ const {readDashboard} = require('../electron/excel.cjs');
   await route.fulfill({json:{status:'ok',data}});
  });
  await menuAction('Rates');
- const crossRates=page.locator('.currency-widget iframe');
- await crossRates.contentFrame().getByText('Quotes').waitFor();
- assert.equal(await crossRates.getAttribute('height'),'380');
- assert.equal(await page.locator('.currency-widget').getByRole('link',{name:'Investing.com',exact:true}).count(),1);
+ assert.equal(await page.locator('iframe[src*="investing.com"],iframe[src*="tradingview"]').count(),0);
  assert.deepEqual(await page.locator('.dashboard-card').evaluateAll(cards=>cards.map(card=>card.dataset.cardId)),['rate-today','rate-period','rate-change']);
- const tradingView=page.locator('.tradingview-rates');
- assert.equal(await tradingView.getByRole('link',{name:/Open quotes/}).getAttribute('href'),'./tradingview.html');
- const frame=tradingView.frameLocator('iframe');
- assert.equal(await frame.locator('script[type="module"]').getAttribute('src'),'https://widgets.tradingview-widget.com/w/en/tv-market-overview.js');
- const market=frame.locator('tv-market-overview');
- await frame.getByText('FOREX · CRYPTO',{exact:true}).waitFor({timeout:6000});
- assert.deepEqual(JSON.parse(await market.getAttribute('symbol-sectors')),[
-  {sectionName:'FOREX',symbols:['FX_IDC:USDRUB','FX_IDC:CNYRUB','FX_IDC:USDCNY','FX_IDC:AEDRUB','FX_IDC:AEDINR','FX_IDC:USDINR']},
-  {sectionName:'CRYPTO',symbols:['BITSTAMP:BTCUSD']},
- ]);
- assert.deepEqual(await market.evaluate(el=>['time-frame','item-size','chart-size'].map(name=>el.getAttribute(name))),['3M','compact','compact']);
- assert.equal(await market.evaluate(()=>self.origin==='null'),true);
- assert.equal(await page.locator('iframe[src*="widgets.investing.com"]').count(),1);
- assert.equal(await crossRates.evaluate(el=>el.clientWidth),600);
- assert.equal(await page.locator('.investing-rates').count(),0);
  const quotes=page.locator('.market-quotes');
  const tokenField=quotes.getByRole('textbox').or(quotes.locator('input[type="password"]'));
  const connect=quotes.getByRole('button',{name:'Connect',exact:true});
@@ -252,8 +228,6 @@ const {readDashboard} = require('../electron/excel.cjs');
  assert.equal(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]).includes('test-personal-token')),false);
  await page.setViewportSize({width:390,height:900});
  assert.ok(await quotes.evaluate(el=>el.scrollWidth<=el.clientWidth));
- assert.ok(await tradingView.evaluate(el=>el.scrollWidth<=el.clientWidth && el.querySelector('iframe').clientWidth>240));
- assert.ok(await crossRates.evaluate(el=>el.scrollWidth<=el.clientWidth && el.clientHeight===380));
  await page.setViewportSize({width:1440,height:900});
  await page.waitForRequest(req=>req.url().includes('/rates/quotes/'),{timeout:13000});
  await quotes.getByRole('button',{name:'Disconnect'}).click();
@@ -264,8 +238,6 @@ const {readDashboard} = require('../electron/excel.cjs');
  assert.deepEqual(quoteRequests[2].names,['USD/RUB_TOM','EUR/RUB_TOM','CNH/RUB_TOM']);
  assert.equal(await tokenField.inputValue(),'');
  await menuAction('Overview');
- assert.equal(await tradingView.count(),0);
- assert.equal(await crossRates.count(),0);
  assert.equal(await page.getByRole('button',{name:/^Rename:/}).count(),22,'Every card can be renamed');
  const metricTitle='P&L · Period (USD)',customMetric='Period profit';
  const chartTitle='Daily performance',customChart='Daily results';
