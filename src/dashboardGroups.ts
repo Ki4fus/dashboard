@@ -12,8 +12,8 @@ const performanceSubgroups = [
 // Stable card IDs keep grouping independent of user-defined display names.
 export const dashboardGroups:DashboardGroup[] = [
  {id:'today-pnl',title:"Today's deals",cards:['fixed-today','total-combined-today','total-latest','total-fx-today']},
- {id:'today-liq',title:"Today's liquidity",cards:['total-liq-amount-today','total-liq-today']},
+ {id:'today-liq',title:"Today's liquidity FX",cards:['total-liq-amount-today','total-liq-today']},
  {id:'period',title:'Period totals',cards:periodSubgroups.flatMap(group=>group.cards),subgroups:periodSubgroups},
- {id:'performance',title:'Daily Avg',cards:performanceSubgroups.flatMap(group=>group.cards),subgroups:performanceSubgroups},
+ {id:'performance',title:'Daily Average',cards:performanceSubgroups.flatMap(group=>group.cards),subgroups:performanceSubgroups},
  {id:'rates',title:'Exchange rates',cards:['rate-today','rate-period','rate-change']},
 ];

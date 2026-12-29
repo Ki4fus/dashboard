@@ -95,7 +95,7 @@ const {readDashboard} = require('../electron/excel.cjs');
  assert.equal(await page.locator('[data-card-id="total-liq-period"] strong').textContent(),expectedLiqPeriod.toFixed(2));
  assert.equal(await page.locator('[data-card-id="total-liq-amount-today"] strong').textContent(),'111,111.10','W is summed only on rows corresponding to valid AB amounts');
  assert.equal(await page.getByRole('heading',{name:/^today's deals$/i}).count(),1);
- assert.equal(await page.getByRole('heading',{name:/^today's liquidity$/i}).count(),1);
+ assert.equal(await page.getByRole('heading',{name:/^today's liquidity fx$/i}).count(),1);
  assert.equal(await page.locator('[data-group-id="today-fixed"]').count(),0);
  assert.equal(await page.locator('[data-card-id="total-liq-amount-period"] strong').textContent(),(111111.1+(previousLiqDay.toISOString().slice(0,7)===day.slice(0,7)?10.25:0)).toLocaleString('en-US',{minimumFractionDigits:2,maximumFractionDigits:2}));
  assert.equal(await page.locator('[data-group-id="today-pnl"] .card-heading,[data-group-id="today-liq"] .card-heading').evaluateAll(nodes=>nodes.some(node=>node.textContent.includes('Today'))),false,'Daily block card names omit Today');
@@ -217,13 +217,16 @@ const {readDashboard} = require('../electron/excel.cjs');
   assert.ok(await button.evaluate(e=>{const text=e.querySelector('.g-button__text');if(!text)return true;const a=e.getBoundingClientRect(),b=text.getBoundingClientRect();return Math.abs(a.x+a.width/2-b.x-b.width/2)<1&&Math.abs(a.y+a.height/2-b.y-b.height/2)<1;}),'Button text wrapper centered');
  }
  const columns=await page.locator('[data-group-id="rates"] .group-grid').evaluate(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length);assert.equal(columns,width===390?1:width===768?2:3);assert.deepEqual(await groupCards(),expectedGroups);
- assert.equal(await page.locator('[data-group-id="performance"] h2').innerText(),'DAILY AVG');
+ assert.equal(await page.locator('[data-group-id="performance"] h2').innerText(),'DAILY AVERAGE');
  for(const id of ['total-latest','total-fx-today','total-period','total-fx-period']){
   const card=page.locator('[data-card-id="'+id+'"]');
   const toggle=card.locator('.metric-toggle');
   assert.equal(await toggle.getAttribute('aria-expanded'),'false');
   assert.equal(await card.locator('strong').isVisible(),false);
+  const collapsedHeight=await card.evaluate(el=>el.getBoundingClientRect().height);
+  assert.ok(collapsedHeight<=(width===390?46:38),id+' compact height at '+width+': '+collapsedHeight);
   if(width===390)await toggle.tap();else await toggle.click();
+  assert.ok(await card.evaluate(el=>el.getBoundingClientRect().height)>collapsedHeight);
   assert.ok(await card.locator('strong').isVisible() && await card.locator('small').isVisible());
   await toggle.press('Enter');
   assert.equal(await toggle.getAttribute('aria-expanded'),'false');
