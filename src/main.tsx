@@ -1,3 +1,4 @@
+import {MarketQuotes} from './MarketQuotes';
 import {CurrencyBreakdown} from './CurrencyBreakdown';
 import React from 'react';
 import {createRoot} from 'react-dom/client';
@@ -150,6 +151,7 @@ function App() {
 
     <div className="filters"><DateFilter key={`from-${filterReset}`} label="From" value={from} onChange={setFrom}/><DateFilter key={`to-${filterReset}`} label="To" value={to} onChange={setTo}/><Button onClick={()=>{setFrom('');setTo('');setFilterReset(value=>value+1);}}>All dates</Button></div>
     {from && to && from > to && <p role="alert">The start date is after the end date.</p>}
+    {signedIn && !desktop && <MarketQuotes active={section==='rates'}/>}
     <DashboardGrid key={`${section}-${layoutEditing}`} rearrange={layoutEditing} cards={sectionCards} loading={busy} layoutId={section} titles={titles} onRename={rename}/>
     </>}
     </main></div></ThemeProvider>;
