@@ -165,7 +165,10 @@ function App() {
       </div>
     </section>}
     {signedIn && !desktop && section==='rates' && <section className="tradingview-rates" aria-labelledby="tradingview-heading">
-      <h2 id="tradingview-heading">TradingView · Market overview</h2>
+      <div className="quotes-header">
+        <h2 id="tradingview-heading">TradingView · Market overview</h2>
+        <a href="./tradingview.html" target="_blank" rel="noopener noreferrer">Open quotes in a new tab ↗</a>
+      </div>
       <iframe title="TradingView · FOREX and CRYPTO" src="./tradingview.html" width="100%" height="540"
         sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer"/>
     </section>}

@@ -204,12 +204,12 @@ const {readDashboard} = require('../electron/excel.cjs');
  assert.equal(await currency.count(),1);
  assert.equal(await page.locator('[data-card-id="total-liq-amount-period"]').count(),1);
  assert.equal(await trend.count(),0);
- await page.route('https://widgets.tradingview-widget.com/**',route=>route.fulfill({contentType:'application/javascript',body:`
+ await page.route('https://widgets.tradingview-widget.com/**',route=>route.fulfill({headers:{"Access-Control-Allow-Origin":"*"},contentType:'application/javascript',body:`
   customElements.define('tv-market-overview',class extends HTMLElement{
     connectedCallback(){this.textContent=JSON.parse(this.getAttribute('symbol-sectors')).map(group=>group.sectionName).join(' · ');}
   });
  `}));
- await page.route('https://www.widgets.investing.com/**',route=>route.fulfill({contentType:'text/html',body:'<p>Test cross rates</p>'}));
+ await page.route('https://www.widgets.investing.com/**',route=>route.fulfill({contentType:'text/html',body:new URL(route.request().url()).searchParams.get('cols').includes('low')?'<p>Test cross rates</p>':'<p>Quotes</p>'}));
  const quoteRequests=[];
  await page.route('https://portal-east-prod.ntprog.com/rates/quotes/**',async route=>{
   const request=route.request();
@@ -219,15 +219,16 @@ const {readDashboard} = require('../electron/excel.cjs');
   const data=names.slice(0,2).reverse().map(name=>({name,bid:name.startsWith('USD')?80.15:null,offer:80.25,creationDateTime:'2026-12-29 12:30:00+00:00'}));
   await route.fulfill({json:{status:'ok',data}});
  });
- await page.route('https://www.widgets.investing.com/**',route=>route.fulfill({contentType:'text/html',body:'<p>Quotes</p>'}));
  await menuAction('Rates');
- const widget=page.locator('.currency-widget iframe');
- await widget.contentFrame().getByText('Quotes').waitFor();
- assert.equal(await widget.getAttribute('height'),'600');
+ const crossRates=page.locator('.currency-widget iframe');
+ await crossRates.contentFrame().getByText('Quotes').waitFor();
+ assert.equal(await crossRates.getAttribute('height'),'600');
  assert.equal(await page.locator('.currency-widget a').textContent(),'Investing.com');
  assert.deepEqual(await page.locator('.dashboard-card').evaluateAll(cards=>cards.map(card=>card.dataset.cardId)),['rate-today','rate-period','rate-change']);
  const tradingView=page.locator('.tradingview-rates');
+ assert.equal(await tradingView.getByRole('link',{name:/Open quotes/}).getAttribute('href'),'./tradingview.html');
  const frame=tradingView.frameLocator('iframe');
+ assert.equal(await frame.locator('script[type="module"]').getAttribute('src'),'https://widgets.tradingview-widget.com/w/en/tv-market-overview.js');
  const market=frame.locator('tv-market-overview');
  await frame.getByText('FOREX · CRYPTO',{exact:true}).waitFor({timeout:6000});
  assert.deepEqual(JSON.parse(await market.getAttribute('symbol-sectors')),[
@@ -255,7 +256,7 @@ const {readDashboard} = require('../electron/excel.cjs');
  await page.setViewportSize({width:390,height:900});
  assert.ok(await quotes.evaluate(el=>el.scrollWidth<=el.clientWidth));
  assert.ok(await tradingView.evaluate(el=>el.scrollWidth<=el.clientWidth && el.querySelector('iframe').clientWidth>240));
- assert.ok(await widget.evaluate(el=>el.scrollWidth<=el.clientWidth && el.querySelector('iframe').clientHeight===600));
+ assert.ok(await crossRates.evaluate(el=>el.scrollWidth<=el.clientWidth && el.clientHeight===600));
  await page.setViewportSize({width:1440,height:900});
  await page.waitForRequest(req=>req.url().includes('/rates/quotes/'),{timeout:13000});
  await quotes.getByRole('button',{name:'Disconnect'}).click();
