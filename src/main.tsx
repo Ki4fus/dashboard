@@ -152,18 +152,6 @@ function App() {
     <div className="filters"><DateFilter key={`from-${filterReset}`} label="From" value={from} onChange={setFrom}/><DateFilter key={`to-${filterReset}`} label="To" value={to} onChange={setTo}/><Button onClick={()=>{setFrom('');setTo('');setFilterReset(value=>value+1);}}>All dates</Button></div>
     {from && to && from > to && <p role="alert">The start date is after the end date.</p>}
     {signedIn && !desktop && <MarketQuotes active={section==='rates'}/>}
-    {signedIn && !desktop && section==='rates' && <section className="investing-rates">
-      <details>
-        <summary>Investing.com · Live currency cross rates</summary>
-        <iframe title="Investing.com live currency cross rates" loading="lazy" width="100%" height="600"
-          src="https://www.widgets.investing.com/live-currency-cross-rates?theme=darkTheme&cols=bid,ask,low,change,changePerc,time&pairs=1,9289,9298,9530,2111,160,962711"
-          referrerPolicy="strict-origin-when-cross-origin"/>
-      </details>
-      <div className="investing-footer">
-        <span>Powered by <a href="https://www.investing.com?utm_source=WMT&amp;utm_medium=referral&amp;utm_campaign=LIVE_CURRENCY_X_RATES&amp;utm_content=Footer%20Link" target="_blank" rel="nofollow noopener">Investing.com</a></span>
-        <a href="https://www.investing.com/currencies/live-currency-cross-rates" target="_blank" rel="noopener noreferrer">Open rates on Investing.com ↗</a>
-      </div>
-    </section>}
     {signedIn && !desktop && section==='rates' && <section className="tradingview-rates" aria-labelledby="tradingview-heading">
       <div className="quotes-header">
         <h2 id="tradingview-heading">TradingView · Market overview</h2>
@@ -177,9 +165,12 @@ function App() {
       <iframe
         title="Live currency cross rates by Investing.com"
         src="https://www.widgets.investing.com/live-currency-cross-rates?theme=darkTheme&cols=bid,ask,change,changePerc,time&pairs=1,9281,9289,9298,1691,2111,160,962711"
-        width="100%" height="600" referrerPolicy="no-referrer"
+        width="100%" height="380" referrerPolicy="no-referrer"
       />
-      <div className="poweredBy">Powered by <a href="https://www.investing.com?utm_source=WMT&amp;utm_medium=referral&amp;utm_campaign=LIVE_CURRENCY_X_RATES&amp;utm_content=Footer%20Link" target="_blank" rel="nofollow noopener noreferrer">Investing.com</a></div>
+      <div className="poweredBy">
+        <a href="https://www.investing.com/currencies/live-currency-cross-rates" target="_blank" rel="noopener noreferrer">Open rates on Investing.com ↗</a>
+        <span>Powered by <a href="https://www.investing.com?utm_source=WMT&amp;utm_medium=referral&amp;utm_campaign=LIVE_CURRENCY_X_RATES&amp;utm_content=Footer%20Link" target="_blank" rel="nofollow noopener noreferrer">Investing.com</a></span>
+      </div>
     </section>}
     </>}
     </main></div></ThemeProvider>;
