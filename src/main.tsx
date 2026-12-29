@@ -170,6 +170,14 @@ function App() {
         sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer"/>
     </section>}
     <DashboardGrid key={`${section}-${layoutEditing}`} rearrange={layoutEditing} cards={sectionCards} loading={busy} layoutId={section} titles={titles} onRename={rename}/>
+    {section==='rates' && <section className="currency-widget" aria-label="Live currency cross rates">
+      <iframe
+        title="Live currency cross rates by Investing.com"
+        src="https://www.widgets.investing.com/live-currency-cross-rates?theme=darkTheme&cols=bid,ask,change,changePerc,time&pairs=1,9281,9289,9298,1691,2111,160,962711"
+        width="100%" height="600" referrerPolicy="no-referrer"
+      />
+      <div className="poweredBy">Powered by <a href="https://www.investing.com?utm_source=WMT&amp;utm_medium=referral&amp;utm_campaign=LIVE_CURRENCY_X_RATES&amp;utm_content=Footer%20Link" target="_blank" rel="nofollow noopener noreferrer">Investing.com</a></div>
+    </section>}
     </>}
     </main></div></ThemeProvider>;
 }

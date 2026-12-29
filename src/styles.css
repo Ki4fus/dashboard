@@ -246,3 +246,7 @@ button.currency-entry:focus-visible{outline:2px solid var(--currency-color);outl
 .investing-footer a{color:var(--g-color-text-link)}
 .tradingview-rates h2{margin:0;font-size:16px;font-weight:650;line-height:1.5}
 .tradingview-rates iframe{background:transparent}
+
+.currency-widget iframe{display:block;border:0;border-radius:14px;background:transparent}
+.currency-widget .poweredBy{margin-top:8px;font:12px Arial,Helvetica,sans-serif;color:var(--g-color-text-secondary)}
+.currency-widget a{color:inherit}
