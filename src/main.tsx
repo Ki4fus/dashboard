@@ -27,11 +27,11 @@ const sections: {id:Section;label:string;cardIds?:string[]}[] = [
   {id:'total',label:'P&L',cardIds:[
     'total-combined-today','total-latest','total-fx-today','total-liq-today',
     'total-combined-period','total-period','total-fx-period','total-liq-period',
-    'total-average','total-margin-average','total-chart','daily-table','date-issues',
+    'total-average','total-margin-average','total-liq-average','total-liq-margin-average','total-chart','daily-table','date-issues',
   ]},
   {id:'fixed',label:'Fixed Amount',cardIds:[
     'fixed-today','total-liq-amount-today','fixed-period','total-liq-amount-period',
-    'fixed-average','currencies','daily-table','date-issues',
+    'fixed-average','total-liq-amount-average','currencies','daily-table','date-issues',
   ]},
   {id:'rates',label:'Rates',cardIds:['rate-today','rate-period','rate-change']},
 ];
@@ -82,7 +82,9 @@ function App() {
   const sum = valid.reduce((s,p) => s + p.total!, 0);
   const performance = dailyPerformance(visible, '', '');
   const fixedDays = performance.flatMap(row => row.fixed === null ? [] : [row.fixed]);
-  const fixedDailyAverage = fixedDays.length ? fixedDays.reduce((total, value) => total + value, 0) / fixedDays.length : null;
+  // Remove floating-point noise before formatting half-cent averages.
+  const dailyMean=(total:number|null,days:number)=>total===null || !days ? null : Number((total/days).toPrecision(15));
+  const fixedDailyAverage = dailyMean(fixedDays.reduce((total, value) => total + value, 0),fixedDays.length);
   const issues = (data?.points ?? []).filter(p => p.issue);
 
   const rates = analytics(data?.operations ?? [], today, from, to);
@@ -91,14 +93,15 @@ function App() {
   const pnlToday = dailyPnl(data?.points ?? [], today);
   const pnlPeriod = periodPnl(data?.points ?? [],from,to);
   const combinedDailyAverage = pnlPeriod.days ? pnlPeriod.combined / pnlPeriod.days : null;
-  const averageMargin = combinedDailyAverage !== null && fixedDailyAverage !== null && fixedDailyAverage !== 0
-    ? combinedDailyAverage / fixedDailyAverage * 100
-    : null;
+  const marginOf=(profit:number|null,amount:number|null)=>profit!==null && amount!==null && amount!==0 ? profit/amount*100 : null;
+  const averageMargin = marginOf(combinedDailyAverage,fixedDailyAverage);
   const liqSummary=(start:string,end:string)=>{
     const rows=(data?.liquidity ?? []).filter(row=>(!start || row.date>=start) && (!end || row.date<=end));
     const valid=rows.filter(row=>row.value!==null && !row.issue);
     const invalid=rows.filter(row=>row.value===null || row.issue);
-    return {value:valid.length?valid.reduce((sum,row)=>sum+row.value!,0):null,
+    const days=new Set(valid.map(row=>row.date)).size;
+    const value=valid.length?valid.reduce((sum,row)=>sum+row.value!,0):null;
+    return {value,days,average:dailyMean(value,days),
       hint:!rows.length?'No AB values under matching W date headers':invalid.length?`Excluded AB values: ${invalid.slice(0,5).map(row=>'AB'+row.row).join(', ')}${invalid.length>5?'…':''}`:'column AB'};
   };
   const liqToday=liqSummary(today,today),liqPeriod=liqSummary(from,to);
@@ -108,14 +111,19 @@ function App() {
     const missing=rows.filter(row=>typeof row.fxAmount!=='number' || row.fxAmountIssue);
     const byDate=new Map<string,number>();
     for(const row of valid)byDate.set(row.date,(byDate.get(row.date) ?? 0)+row.fxAmount!);
-    return {byDate,value:valid.length?valid.reduce((sum,row)=>sum+row.fxAmount!,0):null,
+    const value=valid.length?valid.reduce((sum,row)=>sum+row.fxAmount!,0):null;
+    return {byDate,value,average:dailyMean(value,byDate.size),
       hint:missing.length?`Excluded W values: ${missing.slice(0,5).map(row=>'W'+row.row).join(', ')}`:'column W · matching AB rows'};
   };
   const liqFxToday=liqFxSummary(today,today),liqFxPeriod=liqFxSummary(from,to);
+  const liqMargin=marginOf(liqPeriod.average,liqFxPeriod.average);
   const cards: DashboardCard[] = [
+    {id:'total-liq-margin-average',title:'LIQ Margin · Daily Average (%)',kind:'metric',content:<><div>LIQ Margin · Daily Average (%)</div><strong className={changeColor(liqMargin)}>{liqMargin===null?'—':number(liqMargin)+'%'}</strong><small>Daily averages · LIQ FX P&amp;L / Fixed LIQ</small></>},
     {id:'fixed-average',title:'Fixed Amt · Daily Average (USD)',kind:'metric',content:<><div>Fixed Amt · Daily Average (USD)</div><strong>{number(fixedDailyAverage)}</strong><small>{counted(fixedDays.length,'day')} with numeric Fixed Amt</small></>},
     {id:'total-margin-average',title:'Margin · Daily Average (%)',kind:'metric',content:<><div>Margin · Daily Average (%)</div><strong className={changeColor(averageMargin)}>{averageMargin === null ? '—' : `${number(averageMargin)}%`}</strong><small>Daily averages · P&amp;L+FX / Fixed Amt</small></>},
     ...[
+      {id:'total-liq-average',title:'LIQ FX P&L · Daily Average (USD)',value:liqPeriod.average,detail:counted(liqPeriod.days,'day')+' · column AB'},
+      {id:'total-liq-amount-average',title:'Fixed LIQ · Daily Average (USD)',value:liqFxPeriod.average,detail:counted(liqFxPeriod.byDate.size,'day')+' · column W'},
       {id:'total-period',title:'P&L · Period (USD)',value:valid.length ? sum : null,detail:`${counted(valid.length,'day')} with numeric totals`},
       {id:'total-latest',title:'P&L (USD)',value:pnlToday.our,detail:day(today)},
       {id:'total-average',title:'P&L+FX · Daily Average (USD)',value:combinedDailyAverage,detail:`${counted(pnlPeriod.days,'day')} in selected period · Y + T`},
@@ -134,7 +142,7 @@ function App() {
     {id:'rate-period',title:"Avg. Rate · Period",kind:'metric',content:<><div>Avg. Rate · Period</div><strong>{number(rates.period.value)}</strong><small>Simple average of E · {rates.period.count} values</small></>},
     {id:'rate-change',title:"Rate · Daily Change (%)",kind:'metric',content:<><div>Rate · Daily Change (%)</div><strong className={changeColor(rates.change)}>{rates.change === null ? '—' : number(rates.change) + '%'}</strong><small>{rates.previousDate ? 'Compared with ' + day(rates.previousDate) : 'No earlier day with a rate'}</small></>},
     {id:'currencies',title:"Currency breakdown / Fixed Amt",kind:'panel',content:<><h2>Currency breakdown / Fixed Amt</h2><p>Fixed Amount by currency and Fixed LIQ for the selected period</p><CurrencyBreakdown currencies={rates.currencies} fixedLiq={liqFxPeriod.value}/></>},
-    {id:'total-chart',title:"Daily performance",kind:'panel',content:<><h2>Daily performance</h2><p>Selected period · Daily P&amp;L+FX, Fixed Amt, Fixed LIQ and margin</p><DailyTrend rows={performance} combinedDailyAverage={combinedDailyAverage} averageMargin={averageMargin} fixedLiq={liqFxPeriod.byDate} dark={theme==='dark'}/></>},
+    {id:'total-chart',title:"Daily performance",kind:'panel',content:<><h2>Daily performance</h2><p>Selected period · Daily P&amp;L+FX, Fixed Amt, Fixed LIQ and margin</p><DailyTrend rows={performance} fixedAverage={fixedDailyAverage} liqAverage={liqFxPeriod.average} combinedDailyAverage={combinedDailyAverage} averageMargin={averageMargin} fixedLiq={liqFxPeriod.byDate} dark={theme==='dark'}/></>},
     {id:'daily-table',title:"Daily data",kind:'panel',content:<><h2>Daily data</h2><div className="table-scroll"><table><thead><tr><th>Date</th><th>P&L (USD)</th><th>Fixed Amount (USD)</th><th>Excel row</th><th>Status</th></tr></thead><tbody>{visible.length ? [...visible].reverse().map(p=><tr key={p.row}><td>{day(p.date!)}</td><td className="numeric-value">{number(p.total)}</td><td className="numeric-value" title={p.fixedIssue ?? undefined}>{number(p.fixedUsdAmount)}</td><td>{p.row}</td><td>{p.issue ?? 'Saved Excel total'}</td></tr>) : <tr><td colSpan={5} className="empty-row">No data loaded or no data in this period</td></tr>}</tbody></table></div></>},
     {id:'date-issues',title:"Check Excel dates",kind:'panel',content:<><h2>Check Excel dates</h2><p>These blocks have missing or unresolved dates. Their totals are excluded from dated calculations.</p>{issues.filter(p=>!p.date).map(p=><p key={p.row}>Row {p.row}: {p.issue}</p>)}</>},
   ];

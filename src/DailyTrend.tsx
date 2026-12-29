@@ -6,9 +6,8 @@ const number=(value:unknown)=>typeof value==='number'?value.toLocaleString('en-U
 const day=(date:string)=>date.split('-').reverse().join('/');
 const dailyChange=(value:number|null)=>value===null?'—':`${value>0?'+':''}${number(value)}%`;
 const marginTitle = 'Daily margin · %';
-function averageLine(values:number[],average:number|null,suffix:string,qa:string,dark:boolean) {
+function averageLine(values:number[],average:number|null,suffix:string,qa:string,dark:boolean,color=dark?'#ffca70':'#b56708',offset=0) {
  const value=average!==null && Number.isFinite(average) ? average : null;
- const color=dark?'#ffca70':'#b56708';
  const label=value===null?'':number(value)+suffix;
  const width=Math.ceil(label.length*7.5)+14;
  const low=Math.min(...values,value ?? Infinity);
@@ -21,9 +20,9 @@ function averageLine(values:number[],average:number|null,suffix:string,qa:string
    max:high===value?value+padding:undefined,
    plotShapes:value===null?[]:[{
     value,layerPlacement:'after' as const,
-    renderer:({plotWidth}:{plotWidth:number})=>`<g transform="translate(${plotWidth+5},0)" data-qa="${qa}" pointer-events="none">
+    renderer:({plotWidth}:{plotWidth:number})=>`<g transform="translate(${plotWidth+5},${offset})" data-qa="${qa}" pointer-events="none">
      <rect y="-10" width="${width}" height="20" rx="5" fill="${color}"/>
-     <text x="${width/2}" y="4" text-anchor="middle" font-size="12" font-weight="600" fill="${dark?'#31220b':'#fff'}">${label}</text>
+     <text x="${width/2}" y="4" text-anchor="middle" font-size="12" font-weight="600" fill="${dark?'#14212a':'#fff'}">${label}</text>
     </g>`,
    }],
    plotLines:[
@@ -34,22 +33,33 @@ function averageLine(values:number[],average:number|null,suffix:string,qa:string
  };
 }
 
-export function DailyTrend({rows,fixedLiq,averageMargin,combinedDailyAverage,dark}:{combinedDailyAverage:number|null;averageMargin:number|null;rows:ReturnType<typeof dailyPerformance>;fixedLiq:Map<string,number>;dark:boolean}) {
+export function DailyTrend({rows,fixedLiq,averageMargin,combinedDailyAverage,fixedAverage,liqAverage,dark}:{fixedAverage:number|null;liqAverage:number|null;combinedDailyAverage:number|null;averageMargin:number|null;rows:ReturnType<typeof dailyPerformance>;fixedLiq:Map<string,number>;dark:boolean}) {
  const labelId=useId();
  const last=rows.at(-1);
  const categories=rows.map(row=>day(row.date));
  const fixedColor=dark?'#b5a2ff':'#7354cd';
+ const liqColor=dark?'#68d9c0':'#087e69';
  const amounts=new Map(rows.map(row=>[row.date,row.fixed]));
  // Liquidity can be recorded on days without a deals TOTAL.
  const dates=[...new Set([...amounts.keys(),...fixedLiq.keys()])].sort();
  const latestDate=dates.at(-1);
  const bars=[
   {label:'Fixed Amt',color:fixedColor,values:amounts},
-  {label:'Fixed LIQ',color:dark?'#68d9c0':'#087e69',values:fixedLiq},
+  {label:'Fixed LIQ',color:liqColor,values:fixedLiq},
  ];
  const latestAmounts=bars.map(({values})=>latestDate && values.get(latestDate)).filter(value=>typeof value==='number');
  const total=latestAmounts.length ? latestAmounts.reduce((sum,value)=>sum+value,0) : null;
  const usdAxis=[{labels:{numberFormat:{precision:2,showRankDelimiter:true,lang:'en' as const,unit:'auto' as const}},plotLines:[{value:0,color:dark?'#68646e':'#9ca8af',width:1}]}];
+ // Place the upper label above its line and the lower one below, even for equal means.
+ const both=fixedAverage!==null && liqAverage!==null;
+ const amtOffset=both ? (fixedAverage>=liqAverage ? -11 : 11) : 0;
+ const fixedValues=rows.flatMap(row=>row.fixed===null?[]:[row.fixed]);
+ const amtLine=averageLine(fixedValues,fixedAverage,'','avg-fixed-label',dark,fixedColor,amtOffset);
+ const liqLine=averageLine([...fixedLiq.values()],liqAverage,'','avg-liq-label',dark,liqColor,-amtOffset);
+ const fixedLow=Math.min(0,...fixedValues,...fixedLiq.values());
+ const fixedHigh=Math.max(0,...fixedValues,...fixedLiq.values());
+ const fixedPadding=Math.max(0.02,(fixedHigh-fixedLow)*0.15);
+ const means=[fixedAverage,liqAverage].filter(value=>value!==null);
  const percentColor=dark?'#7fd5d7':'#0f8991';
  const percentages = rows.flatMap(row => row.percentage === null ? [] : [row.percentage]);
  const marginLine=averageLine(percentages,averageMargin,'%','avg-margin-label',dark);
@@ -85,9 +95,19 @@ export function DailyTrend({rows,fixedLiq,averageMargin,combinedDailyAverage,dar
      <strong>{number(total)} <span>USD</span></strong>
     </div>
    </div>
-   {fixedLiq.size || rows.some(row=>row.fixed!==null) ? <div className="trend-plot"><Chart data={{
-    chart:{margin:{left:4,right:12,top:12,bottom:0}},legend:{enabled:false},
-    yAxis:usdAxis,
+   <div className="fixed-averages">
+    {amtLine.label && <p className="trend-reference"><span className="trend-reference-swatch" style={{color:amtLine.color}} aria-hidden="true"/>Avg Fixed Amt · {amtLine.label} USD</p>}
+    {liqLine.label && <p className="trend-reference"><span className="trend-reference-swatch" style={{color:liqLine.color}} aria-hidden="true"/>Avg Fixed LIQ · {liqLine.label} USD</p>}
+   </div>
+   {means.length>0 ? <div className="trend-plot"><Chart data={{
+    chart:{margin:{left:4,right:Math.max(amtLine.right,liqLine.right),top:12,bottom:0}},legend:{enabled:false},
+    yAxis:[{
+     ...usdAxis[0],
+     min: Math.min(...means)-fixedLow<fixedPadding ? fixedLow-fixedPadding : undefined,
+     max: fixedHigh-Math.max(...means)<fixedPadding ? fixedHigh+fixedPadding : undefined,
+     plotLines:[...amtLine.axis.plotLines,...liqLine.axis.plotLines.slice(1)],
+     plotShapes:[...amtLine.axis.plotShapes,...liqLine.axis.plotShapes],
+    }],
     xAxis:{type:'category',categories:dates.map(day)},
     series:{data:bars.map(({label,color,values})=>({
      type:'bar-x' as const,name:label+' (USD)',color,

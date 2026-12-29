@@ -48,8 +48,8 @@ main.auth-main{display:grid;place-items:center;width:100%;max-width:none;min-hei
 .metric-group-heading h2{margin:0;padding:0;font-size:17px;font-weight:700;letter-spacing:.025em;text-transform:uppercase}
 .metric-subgroup+.metric-subgroup{margin-top:20px;padding-top:16px;border-top:1px solid color-mix(in srgb,var(--metric-accent) 35%,var(--g-color-line-generic))}
 .metric-subgroup-title{margin:0 0 10px;font-size:13px;font-weight:600;color:var(--g-color-text-positive)}
-.dashboard-card.metric[data-card-id="total-margin-average"] strong.change-positive{color:var(--g-color-text-positive)}
-.dashboard-card.metric[data-card-id="total-margin-average"] strong.change-negative{color:var(--g-color-text-danger)}
+.dashboard-card.metric:is([data-card-id="total-margin-average"],[data-card-id="total-liq-margin-average"]) strong.change-positive{color:var(--g-color-text-positive)}
+.dashboard-card.metric:is([data-card-id="total-margin-average"],[data-card-id="total-liq-margin-average"]) strong.change-negative{color:var(--g-color-text-danger)}
 .group-index{display:grid;place-items:center;width:28px;height:28px;border-radius:8px;background:var(--g-color-base-background);border:1px solid var(--g-color-line-generic);color:var(--g-color-text-secondary);font-size:10px;font-weight:600;letter-spacing:.3px;font-variant-numeric:tabular-nums}
 .group-grid{gap:16px}.group-grid--1{grid-template-columns:minmax(0,1fr)}.group-grid--4{grid-template-columns:repeat(2,minmax(0,1fr))}.group-grid--2{grid-template-columns:repeat(2,minmax(0,1fr))}.group-grid--3{grid-template-columns:repeat(3,minmax(0,1fr))}
 .metric-group .dashboard-card{box-shadow:0 2px 8px rgba(20,45,80,.025);padding:24px;border-radius:14px}
@@ -223,3 +223,6 @@ button.currency-entry:focus-visible{outline:2px solid var(--currency-color);outl
 @media(max-width:700px){
  .fixed-legend .fixed-total{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--g-color-line-generic);padding-top:9px}
 }
+
+.fixed-averages{display:flex;gap:4px 22px;flex-wrap:wrap;margin-bottom:8px}
+@media(min-width:701px) and (max-width:1100px){.metric-group--performance .group-grid--3 .dashboard-card:last-child{grid-column:1/-1}}
