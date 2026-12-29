@@ -223,19 +223,3 @@ button.currency-entry:focus-visible{outline:2px solid var(--currency-color);outl
 @media(max-width:700px){
  .fixed-legend .fixed-total{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--g-color-line-generic);padding-top:9px}
 }
-
-.market-quotes{padding:20px;margin-bottom:24px;border:1px solid var(--g-color-line-generic);border-radius:18px;background:var(--g-color-base-background)}
-.quotes-header,.market-quotes form{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
-.quotes-header h2,.quote-list h3{margin:0;font-weight:700;font-size:17px}
-.quotes-header h2{text-transform:uppercase}
-.market-quotes p,.market-quotes small,.quote-list dt{color:var(--g-color-text-secondary);font-size:12px;line-height:1.55}
-.market-quotes form>.g-text-input{flex:1 1 230px}
-.market-quotes form label{display:flex;align-items:center;gap:6px;font-size:13px}
-.market-quotes form small{width:100%}
-.market-quotes [role=status]{color:var(--g-color-text-warning)}
-.quote-list{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr));gap:14px}
-.quote-list article{padding:16px;border-radius:12px;background:var(--g-color-base-generic)}
-.quote-list dl{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
-.quote-list dd{margin:4px 0 0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
-.quote-list dl>div:first-child dd{color:var(--g-color-text-positive)}
-@media(max-width:700px){.market-quotes{padding:14px}.quote-list article{padding:12px}.quote-list dd{font-size:14px}.market-quotes form>.g-text-input{flex-basis:100%}}
