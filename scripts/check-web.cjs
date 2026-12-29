@@ -46,9 +46,9 @@ const {readDashboard} = require('../electron/excel.cjs');
  });
  await page.route('https://download.example.com/**',async route=>{downloads++;assert.equal(route.request().headers().authorization,undefined);await route.fulfill({body:invalid?Buffer.from('invalid excel'):bytes});});
  const menuAction=async name=>{await page.getByRole('button',{name:'Open menu',exact:true}).click();await page.getByRole('menuitem',{name,exact:true}).click();};
- await page.addInitScript(()=>localStorage.setItem('netting.dashboard.card-order.v1',JSON.stringify(['rate-change','fixed-today','total-period','total-latest'])));
- await page.addInitScript(()=>{if(!localStorage.getItem('netting.dashboard.card-order.v2.grouped'))localStorage.setItem('netting.dashboard.card-order.v2.grouped',JSON.stringify(['total-combined-today','fixed-today','total-latest','total-fx-today','total-liq-today','total-liq-amount-today']));});
- await page.addInitScript(()=>localStorage.setItem('netting.dashboard.card-order.v3.daily-order',JSON.stringify(['currencies','total-chart','fixed-today','total-combined-today','total-latest','total-fx-today'])));
+ await page.addInitScript(()=>window===window.top && localStorage.setItem('netting.dashboard.card-order.v1',JSON.stringify(['rate-change','fixed-today','total-period','total-latest'])));
+ await page.addInitScript(()=>{if(window!==window.top)return;if(!localStorage.getItem('netting.dashboard.card-order.v2.grouped'))localStorage.setItem('netting.dashboard.card-order.v2.grouped',JSON.stringify(['total-combined-today','fixed-today','total-latest','total-fx-today','total-liq-today','total-liq-amount-today']));});
+ await page.addInitScript(()=>window===window.top && localStorage.setItem('netting.dashboard.card-order.v3.daily-order',JSON.stringify(['currencies','total-chart','fixed-today','total-combined-today','total-latest','total-fx-today'])));
  await page.goto('http://localhost:5173/');
  await page.getByRole('button',{name:'Sign in with Microsoft',exact:true}).waitFor();
  for(const width of [390,768,1440]) {
@@ -204,6 +204,11 @@ const {readDashboard} = require('../electron/excel.cjs');
  assert.equal(await currency.count(),1);
  assert.equal(await page.locator('[data-card-id="total-liq-amount-period"]').count(),1);
  assert.equal(await trend.count(),0);
+ await page.route('https://widgets.tradingview-widget.com/**',route=>route.fulfill({contentType:'application/javascript',body:`
+  customElements.define('tv-market-overview',class extends HTMLElement{
+    connectedCallback(){this.textContent=JSON.parse(this.getAttribute('symbol-sectors')).map(group=>group.sectionName).join(' · ');}
+  });
+ `}));
  await page.route('https://www.widgets.investing.com/**',route=>route.fulfill({contentType:'text/html',body:'<p>Test cross rates</p>'}));
  const quoteRequests=[];
  await page.route('https://portal-east-prod.ntprog.com/rates/quotes/**',async route=>{
@@ -216,6 +221,16 @@ const {readDashboard} = require('../electron/excel.cjs');
  });
  await menuAction('Rates');
  assert.deepEqual(await page.locator('.dashboard-card').evaluateAll(cards=>cards.map(card=>card.dataset.cardId)),['rate-today','rate-period','rate-change']);
+ const tradingView=page.locator('.tradingview-rates');
+ const frame=tradingView.frameLocator('iframe');
+ const market=frame.locator('tv-market-overview');
+ await frame.getByText('FOREX · CRYPTO',{exact:true}).waitFor({timeout:6000});
+ assert.deepEqual(JSON.parse(await market.getAttribute('symbol-sectors')),[
+  {sectionName:'FOREX',symbols:['FX_IDC:USDRUB','FX_IDC:CNYRUB','FX_IDC:USDCNY','FX_IDC:AEDRUB','FX_IDC:AEDINR','FX_IDC:USDINR']},
+  {sectionName:'CRYPTO',symbols:['BITSTAMP:BTCUSD']},
+ ]);
+ assert.deepEqual(await market.evaluate(el=>['time-frame','item-size','chart-size'].map(name=>el.getAttribute(name))),['3M','compact','compact']);
+ assert.equal(await market.evaluate(()=>self.origin==='null'),true);
  const widget=page.locator('.investing-rates');
  await widget.locator('summary').click();
  await widget.frameLocator('iframe').getByText('Test cross rates').waitFor({timeout:5000});
@@ -234,6 +249,7 @@ const {readDashboard} = require('../electron/excel.cjs');
  assert.equal(await page.evaluate(()=>JSON.stringify([localStorage,sessionStorage]).includes('test-personal-token')),false);
  await page.setViewportSize({width:390,height:900});
  assert.ok(await quotes.evaluate(el=>el.scrollWidth<=el.clientWidth));
+ assert.ok(await tradingView.evaluate(el=>el.scrollWidth<=el.clientWidth && el.querySelector('iframe').clientWidth>240));
  assert.ok(await widget.evaluate(el=>el.scrollWidth<=el.clientWidth && el.querySelector('iframe').clientHeight===600));
  await page.setViewportSize({width:1440,height:900});
  await page.waitForRequest(req=>req.url().includes('/rates/quotes/'),{timeout:13000});
@@ -245,6 +261,7 @@ const {readDashboard} = require('../electron/excel.cjs');
  assert.deepEqual(quoteRequests[2].names,['USD/RUB_TOM','EUR/RUB_TOM','CNH/RUB_TOM']);
  assert.equal(await tokenField.inputValue(),'');
  await menuAction('Overview');
+ assert.equal(await tradingView.count(),0);
  assert.equal(await widget.count(),0);
  assert.equal(await page.getByRole('button',{name:/^Rename:/}).count(),22,'Every card can be renamed');
  const metricTitle='P&L · Period (USD)',customMetric='Period profit';

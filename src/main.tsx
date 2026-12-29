@@ -164,6 +164,11 @@ function App() {
         <a href="https://www.investing.com/currencies/live-currency-cross-rates" target="_blank" rel="noopener noreferrer">Open rates on Investing.com ↗</a>
       </div>
     </section>}
+    {signedIn && !desktop && section==='rates' && <section className="tradingview-rates" aria-labelledby="tradingview-heading">
+      <h2 id="tradingview-heading">TradingView · Market overview</h2>
+      <iframe title="TradingView · FOREX and CRYPTO" src="./tradingview.html" width="100%" height="540"
+        sandbox="allow-scripts allow-popups allow-popups-to-escape-sandbox" referrerPolicy="no-referrer"/>
+    </section>}
     <DashboardGrid key={`${section}-${layoutEditing}`} rearrange={layoutEditing} cards={sectionCards} loading={busy} layoutId={section} titles={titles} onRename={rename}/>
     </>}
     </main></div></ThemeProvider>;

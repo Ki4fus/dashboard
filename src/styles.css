@@ -224,7 +224,7 @@ button.currency-entry:focus-visible{outline:2px solid var(--currency-color);outl
  .fixed-legend .fixed-total{width:100%;display:flex;align-items:center;justify-content:space-between;gap:12px;border-top:1px solid var(--g-color-line-generic);padding-top:9px}
 }
 
-.market-quotes,.investing-rates{padding:20px;margin-bottom:24px;border:1px solid var(--g-color-line-generic);border-radius:18px;background:var(--g-color-base-background)}
+.market-quotes,.investing-rates,.tradingview-rates{padding:20px;margin-bottom:24px;border:1px solid var(--g-color-line-generic);border-radius:18px;background:var(--g-color-base-background)}
 .quotes-header,.market-quotes form{display:flex;align-items:center;gap:12px;flex-wrap:wrap;justify-content:space-between}
 .quotes-header h2,.quote-list h3{margin:0;font-weight:700;font-size:17px}
 .quotes-header h2{text-transform:uppercase}
@@ -238,9 +238,11 @@ button.currency-entry:focus-visible{outline:2px solid var(--currency-color);outl
 .quote-list dl{display:flex;gap:10px;justify-content:space-between;flex-wrap:wrap}
 .quote-list dd{margin:4px 0 0;font-size:16px;font-weight:600;font-variant-numeric:tabular-nums}
 .quote-list dl>div:first-child dd{color:var(--g-color-text-positive)}
-@media(max-width:700px){.market-quotes,.investing-rates{padding:14px}.quote-list article{padding:12px}.quote-list dd{font-size:14px}.market-quotes form>.g-text-input{flex-basis:100%}}
+@media(max-width:700px){.market-quotes,.investing-rates,.tradingview-rates{padding:14px}.quote-list article{padding:12px}.quote-list dd{font-size:14px}.market-quotes form>.g-text-input{flex-basis:100%}}
 
 .investing-rates summary{cursor:pointer;font-size:16px;font-weight:650;line-height:1.5}
-.investing-rates iframe{display:block;margin-top:14px;border:0;border-radius:10px;background:#121212}
+.investing-rates iframe,.tradingview-rates iframe{display:block;margin-top:14px;border:0;border-radius:10px;background:#121212}
 .investing-footer{display:flex;justify-content:space-between;flex-wrap:wrap;gap:8px 18px;margin-top:12px;font:13px/1.5 Arial,Helvetica,sans-serif;color:var(--g-color-text-secondary)}
 .investing-footer a{color:var(--g-color-text-link)}
+.tradingview-rates h2{margin:0;font-size:16px;font-weight:650;line-height:1.5}
+.tradingview-rates iframe{background:transparent}
