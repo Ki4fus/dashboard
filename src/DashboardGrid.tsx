@@ -9,7 +9,7 @@ import {dashboardGroups} from './dashboardGroups';
 import {cardHelp} from './cardHelp';
 export type DashboardCard = {id: string; title: string; kind: 'metric' | 'panel'; content: React.ReactNode};
 const chartIds = ['total-chart','currencies'];
-const STORAGE_KEY = 'netting.dashboard.card-order.v4.charts-first';
+const STORAGE_KEY = 'netting.dashboard.card-order.v5.period-deals';
 const collapsibleMetrics = new Set(['total-latest','total-fx-today','total-period','total-fx-period']);
 function CardContent({card,onRename}: {card: DashboardCard;onRename?:()=>void}) {
   const children = React.Children.toArray((card.content as React.ReactElement<{children:React.ReactNode}>).props.children);
@@ -53,16 +53,24 @@ export function DashboardGrid({cards, rearrange=false, loading = false, layoutId
     try{
       const saved=JSON.parse(localStorage.getItem(storageKey) ?? 'null');
       if(Array.isArray(saved))return normalizeOrder(saved,ids);
+      // Apply the new order only to period deals when importing older layouts.
+      const importLayout=(saved:unknown)=>{
+        const deals=ids.filter(id=>groupForId(id)==='period-deals');
+        let index=0;
+        return normalizeOrder(saved,ids).map(id=>deals.includes(id)?deals[index++]:id);
+      };
+      const v4=JSON.parse(localStorage.getItem('netting.dashboard.card-order.v4.charts-first'+suffix) ?? 'null');
+      if(Array.isArray(v4))return importLayout(v4);
       // Reset only the two charts when importing the previous panel layout.
       const previous=JSON.parse(localStorage.getItem('netting.dashboard.card-order.v3.daily-order'+suffix) ?? 'null');
-      if(Array.isArray(previous))return normalizeOrder([...visibleCharts,...previous],ids);
+      if(Array.isArray(previous))return importLayout([...visibleCharts,...previous]);
       const legacyKey='netting.dashboard.card-order.v2.grouped'+suffix;
       let legacy=normalizeOrder(JSON.parse(localStorage.getItem(legacyKey) ?? 'null'),ids);
       for(const group of dashboardGroups.filter(group=>['today-pnl','today-liq'].includes(group.id))){
         const desired=group.cards.filter(id=>ids.includes(id));let index=0;
         legacy=legacy.map(id=>desired.includes(id)?desired[index++]:id);
       }
-      return normalizeOrder([...visibleCharts,...legacy],ids);
+      return importLayout([...visibleCharts,...legacy]);
     }catch{return ids;}
   });
   const [active,setActive] = React.useState<string | null>(null);

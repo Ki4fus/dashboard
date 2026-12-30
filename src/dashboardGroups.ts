@@ -2,7 +2,7 @@ type CardGroup = {id:string;title:string;cards:string[]};
 export type DashboardGroup = CardGroup & {subgroups?:CardGroup[]};
 
 const periodSubgroups = [
- {id:'period-deals',title:'Deals',cards:['total-period','fixed-period','total-fx-period','total-combined-period']},
+ {id:'period-deals',title:'Deals',cards:['total-combined-period','fixed-period','total-period','total-fx-period']},
  {id:'period-liquidity',title:'Liquidity',cards:['total-liq-period','total-liq-amount-period']},
 ];
 const performanceSubgroups = [

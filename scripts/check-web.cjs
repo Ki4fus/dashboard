@@ -55,6 +55,7 @@ const {readDashboard} = require('../electron/excel.cjs');
  await page.addInitScript(()=>window===window.top && localStorage.setItem('netting.dashboard.card-order.v1',JSON.stringify(['rate-change','fixed-today','total-period','total-latest'])));
  await page.addInitScript(()=>{if(window!==window.top)return;if(!localStorage.getItem('netting.dashboard.card-order.v2.grouped'))localStorage.setItem('netting.dashboard.card-order.v2.grouped',JSON.stringify(['total-combined-today','fixed-today','total-latest','total-fx-today','total-liq-today','total-liq-amount-today']));});
  await page.addInitScript(()=>window===window.top && localStorage.setItem('netting.dashboard.card-order.v3.daily-order',JSON.stringify(['currencies','total-chart','fixed-today','total-combined-today','total-latest','total-fx-today'])));
+ await page.addInitScript(()=>{if(window===window.top)localStorage.setItem('netting.dashboard.card-order.v4.charts-first',JSON.stringify(['total-chart','currencies','fixed-today','total-combined-today','total-latest','total-fx-today','total-period','fixed-period','total-fx-period','total-combined-period']));});
  await page.goto('http://localhost:5173/');
  await page.getByRole('button',{name:'Sign in with Microsoft',exact:true}).waitFor();
  for(const width of [390,768,1440]) {
@@ -150,7 +151,7 @@ const {readDashboard} = require('../electron/excel.cjs');
   await badge.waitFor({timeout:5000});
   assert.equal(await badge.textContent(),await page.locator('[data-card-id="'+id+'"] strong').textContent());
  }
- const expectedGroups=[['fixed-today','total-combined-today','total-latest','total-fx-today'],['total-liq-amount-today','total-liq-today'],['total-period','fixed-period','total-fx-period','total-combined-period','total-liq-period','total-liq-amount-period'],['total-average','fixed-average','total-margin-average','total-liq-average','total-liq-amount-average','total-liq-margin-average'],['rate-today','rate-period','rate-change']];
+ const expectedGroups=[['fixed-today','total-combined-today','total-latest','total-fx-today'],['total-liq-amount-today','total-liq-today'],['total-combined-period','fixed-period','total-period','total-fx-period','total-liq-period','total-liq-amount-period'],['total-average','fixed-average','total-margin-average','total-liq-average','total-liq-amount-average','total-liq-margin-average'],['rate-today','rate-period','rate-change']];
  assert.equal(await page.locator('[data-card-id="total-change"]').count(),0);
  assert.equal(await trend.locator('[data-trend="percent"] .trend-reference').textContent(),'Avg margin · 86.50%');
  assert.equal(await page.locator('[data-card-id="total-margin-average"] strong').textContent(),'86.50%');
@@ -230,6 +231,10 @@ const {readDashboard} = require('../electron/excel.cjs');
   assert.ok(await card.locator('strong').isVisible() && await card.locator('small').isVisible());
   await toggle.press('Enter');
   assert.equal(await toggle.getAttribute('aria-expanded'),'false');
+ }
+ if(width===390){
+  const positions=await page.locator('[data-subgroup-id="period-deals"] .dashboard-card').evaluateAll(nodes=>nodes.map(el=>el.getBoundingClientRect().top));
+  assert.ok(positions.every((top,i)=>i===0 || top>positions[i-1]),'Period cards follow a single vertical sequence');
  }
  const periodColumns=await page.locator('[data-group-id="period"] .group-grid').evaluateAll(grids=>grids.map(e=>getComputedStyle(e).gridTemplateColumns.split(' ').length));assert.deepEqual(periodColumns,width===390?[1,1]:[2,2]);
  if(width===390){await page.getByRole('button',{name:/^Rename:/}).first().tap();await page.getByRole('dialog',{name:'Card name',exact:true}).waitFor();await page.getByRole('button',{name:'Cancel',exact:true}).tap();await page.getByRole('dialog',{name:'Card name',exact:true}).waitFor({state:'hidden'});await calendar.tap();await page.getByRole('dialog',{name:'Calendar: From'}).waitFor();await calendar.tap();await page.getByRole('dialog',{name:'Calendar: From'}).waitFor({state:'hidden'});await calendar.tap();await page.getByRole('heading',{name:'Netting Dashboard',exact:true}).tap();await page.getByRole('dialog',{name:'Calendar: From'}).waitFor({state:'hidden'});}
